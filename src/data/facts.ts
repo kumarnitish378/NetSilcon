@@ -146,7 +146,7 @@ export const pins: { n: number; name: string; type: string; desc: string }[] = [
 export const roadmap = [
   {
     phase: 'Done', state: 'done',
-    items: ['FPGA prototype on the Tang Nano 20K', 'Three jobs on one bitstream, 576/576 bit-exact each', 'CRC-safe model upload with atomic swap', 'Hardware-in-the-loop: 9,600 decisions, 0 mismatches', 'NetSilcon-64x6: 16 → 64×6 → 16 on the same board, 448 clocks', 'Trained 64x6 rover controller: 19,200 HIL decisions, 0 mismatches'],
+    items: ['FPGA prototype on the Tang Nano 20K', 'Three jobs on one bitstream, 576/576 bit-exact each', 'CRC-safe model upload with atomic swap', 'Hardware-in-the-loop: 9,600 decisions, 0 mismatches', 'NetSilcon-64x6: 16 → 64×6 → 16 on the same board, 448 clocks', 'Trained 64x6 rover controller: 19,200 HIL decisions, 0 mismatches', 'Three new engines on the board: 8 in / 8 out, a language model, a neuron fabric'],
   },
   {
     phase: 'Next', state: 'next',

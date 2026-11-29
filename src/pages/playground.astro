@@ -5,13 +5,13 @@ import Tag from '../components/Tag.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const u = (p: string) => `${base}${p}`;
 ---
-<Base fullTitle="FPGA neural network playground in your browser · NetSilcon" description="Try the NetSilcon FPGA neural network in your browser: a bit-exact copy of the int8 network with real model files, live neurons, a rover simulator and a maze simulator." crumbs={[{ name: 'Playground', path: '/playground/' }]}>
+<Base fullTitle="FPGA neural network playground in your browser · NetSilcon" description="Try the NetSilcon FPGA neural networks in your browser: bit-exact copies of the int8 networks with real model files, live neurons, an 8-input 8-output engine, a rover and a maze simulator, and a language model chat." crumbs={[{ name: 'Playground', path: '/playground/' }]}>
   <div class="wrap">
     <header class="pagehd">
       <div>
         <span class="crumb">Playground</span>
         <h1>Try the chip in your browser.</h1>
-        <p class="lede">Move the four inputs and watch every neuron answer. This page runs the same integer maths as the hardware, with the real weights from the repository's model files. It is a software copy, not the FPGA itself.</p>
+        <p class="lede">Move the inputs and watch every neuron answer. This page runs the same integer maths as the hardware, with the real weights from the repository's model files. It is a software copy, not the FPGA itself.</p>
       </div>
       <div class="panel verify" id="verify">
         <p class="callout" style="margin:0 0 6px">Bit-exact check</p>
@@ -23,7 +23,7 @@ const u = (p: string) => `${base}${p}`;
 
     <section class="sec pg" aria-labelledby="try">
       <SecHead no="§1 Try it" title="Four inputs, one decision." id="try" />
-      <div class="models" role="radiogroup" aria-label="Model">
+      <div class="models" role="radiogroup" aria-label="Model" id="models4">
         <button type="button" role="radio" data-m="motor_fault" aria-checked="true">Motor fault</button>
         <button type="button" role="radio" data-m="irrigation" aria-checked="false">Irrigation</button>
         <button type="button" role="radio" data-m="rover" aria-checked="false">Rover v2</button>
@@ -68,8 +68,46 @@ const u = (p: string) => `${base}${p}`;
       </div>
     </section>
 
+    <section class="sec pg" aria-labelledby="try8" id="io8">
+      <SecHead no="§2 Eight in, eight out" title="Eight sensors, eight answers." id="try8">New: NetSilcon-6x4-8IO keeps the same four hidden layers of six neurons and widens the input and output layers to eight. The chip reports a class (the largest output); an app can also read the eight outputs as eight separate ON/OFF decisions. Both model files ran bit-exact on the Tang Nano 20K.</SecHead>
+      <div class="models" role="radiogroup" aria-label="8-input model" id="models8">
+        <button type="button" role="radio" data-m="motor_diag" aria-checked="true">Motor diagnosis · 8 classes</button>
+        <button type="button" role="radio" data-m="greenhouse" aria-checked="false">Greenhouse · 8 switches</button>
+      </div>
+      <p class="small" id="m8-meta" style="margin:10px 0 18px"></p>
+      <div class="grid">
+        <div class="controls panel">
+          <div id="sliders8"></div>
+          <div class="demo">
+            <label class="callout" for="scen8">Demo scenario from the model file</label>
+            <div class="demorow">
+              <select id="scen8"></select>
+              <button class="btn" type="button" id="step8">Next step <span aria-hidden="true">→</span></button>
+            </div>
+            <p class="small" id="scen8-pos" aria-live="polite"></p>
+          </div>
+        </div>
+        <figure class="fig netfig">
+          <svg id="pgnet8" viewBox="0 0 620 400" role="img" aria-label="Live 8-6-6-6-6-8 network: each circle is a neuron, filled by how strongly it is active. Lines show the weights carrying the signal; teal is a positive contribution, grey a negative one."></svg>
+          <figcaption><span>8 → 6 → 6 → 6 → 6 → 8 · 236 parameters + 5 shifts</span><span>teal positive, grey negative</span></figcaption>
+        </figure>
+        <div class="out panel" aria-live="polite">
+          <p class="callout" style="margin:0 0 4px">Answer</p>
+          <div id="decision8" class="decision"></div>
+          <ul class="olist" id="olist8"></ul>
+          <div class="bytes">
+            <p class="callout">UART frames</p>
+            <p class="num"><span class="dir">PC → chip (9 bytes)</span><code id="tx8"></code></p>
+            <p class="num"><span class="dir">chip → PC (11 bytes)</span><code id="rx8"></code></p>
+            <p class="small" style="margin:6px 0 0">latency 26 clk · 0.96 µs <Tag b="M" /></p>
+          </div>
+          <p class="small crc">273-byte model image · CRC-16 <span class="num" id="crc8"></span> · <span id="v8"></span></p>
+        </div>
+      </div>
+    </section>
+
     <section class="sec" aria-labelledby="rover" id="rover-sec">
-      <SecHead no="§2 Rover simulator" title="Let the network drive." id="rover">The repository's browser simulator: a car-like rover with a LiDAR, driven by the rover network, with the safety stop and the 3-point-turn supervisor. It shows the inputs, the raw outputs and every neuron.</SecHead>
+      <SecHead no="§3 Rover simulator" title="Let the network drive." id="rover">The repository's browser simulator: a car-like rover with a LiDAR, driven by the rover network, with the safety stop and the 3-point-turn supervisor. It shows the inputs, the raw outputs and every neuron.</SecHead>
       <div class="simwrap" id="simwrap">
         <button class="btn pri simload" type="button" id="simload">Load the rover simulator</button>
         <p class="small simnote">Loads a 64 KB page. Works best on a tablet or larger screen.</p>
@@ -78,16 +116,24 @@ const u = (p: string) => `${base}${p}`;
     </section>
 
     <section class="sec" aria-labelledby="maze" id="maze-sec">
-      <SecHead no="§3 Maze simulator" title="Watch it find the way out of a maze." id="maze">New: NetSilcon-64x6 with two model files. The maze model learned the right-hand rule from 16 LiDAR distances; the rover model only avoids obstacles. Same chip shape, same inputs: switch the model file and watch the difference. Generate as many new mazes as you like.</SecHead>
+      <SecHead no="§4 Maze simulator" title="Watch it find the way out of a maze." id="maze">New: NetSilcon-64x6 with two model files. The maze model learned the right-hand rule from 16 LiDAR distances; the rover model only avoids obstacles. Same chip shape, same inputs: switch the model file and watch the difference. Generate as many new mazes as you like.</SecHead>
       <div class="simwrap" id="mazewrap">
         <button class="btn pri simload" type="button" id="mazeload">Load the maze simulator</button>
         <p class="small simnote">Loads about 190 KB (the page and both model files).</p>
       </div>
       <p class="small" style="margin-top:10px"><a href={u('/sim/maze_simulator.html')} target="_blank" rel="noopener">Open the maze simulator in its own tab ↗</a> · <a href={u('/news/netsilcon-64x6-maze/')}>How the maze model was trained</a></p>
     </section>
+
+    <section class="sec" aria-labelledby="lm0" id="lm0-sec">
+      <SecHead no="§5 Language model" title="Chat with the chip's language model." id="lm0">New: NetSilcon-LM-0 is a 27,834-parameter character-level language model for the same Tang Nano 20K, made for one machine (a pump controller). It writes its answer one character at a time. On the real board, 14 of 14 test answers were identical to this browser copy, character for character.</SecHead>
+      <div class="simwrap" id="lmwrap">
+        <button class="btn pri simload" type="button" id="lmload">Load the LM-0 chat</button>
+        <p class="small simnote">Loads about 62 KB (the page with the int8 model inside). Runs entirely in your browser.</p>
+      </div>
+      <p class="small" style="margin-top:10px"><a href={u('/sim/lm0_playground.html')} target="_blank" rel="noopener">Open the chat in its own tab ↗</a> · <a href={u('/lab/#lm0')}>What LM-0 is and its limits</a></p>
+    </section>
   </div>
 </Base>
-
 <script>
   import { infer, quantize, crc16, modelImage, selfTest, SIZES } from '../scripts/netsilcon.js';
   import motor_fault from '../data/models/motor_fault.json';
@@ -201,16 +247,16 @@ const u = (p: string) => `${base}${p}`;
 
   function selectModel(key) {
     m = MODELS[key];
-    document.querySelectorAll('.models button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.m === key)));
+    document.querySelectorAll('#models4 button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.m === key)));
     $('m-meta').textContent = `${m.title} · ${m.kind === 'regression' ? 'regression: outputs read as y / 127' : `classifier: ${m.outputs[0]} / ${m.outputs[1]}`} · int8 ${m.kind === 'regression' ? 'action agreement' : 'accuracy'} ${(m.accuracy_int8 * 100).toFixed(1)} %`;
     $('crc').textContent = crc16(modelImage(m)).toString(16).toUpperCase().padStart(4, '0');
     buildSliders(); buildDemo(); applyRow(); runVerify();
   }
-  document.querySelectorAll('.models button').forEach((b) => {
+  document.querySelectorAll('#models4 button').forEach((b) => {
     b.addEventListener('click', () => selectModel(b.dataset.m));
     b.addEventListener('keydown', (e) => {
       if (!['ArrowRight', 'ArrowLeft'].includes(e.key)) return;
-      const all = [...document.querySelectorAll('.models button')]; const i = all.indexOf(b);
+      const all = [...document.querySelectorAll('#models4 button')]; const i = all.indexOf(b);
       const n = all[(i + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length]; n.focus(); n.click(); e.preventDefault();
     });
   });
@@ -237,6 +283,114 @@ const u = (p: string) => `${base}${p}`;
   if (location.hash === '#maze') loadMaze();
 </script>
 
+<script>
+  import { infer8, modelImage8, crc16, selfTest8, SIZES8, LATENCY8 } from '../scripts/netsilcon8.js';
+  import motor_diag from '../data/models8/motor_diag.json';
+  import greenhouse from '../data/models8/greenhouse.json';
+  const M8 = { motor_diag, greenhouse };
+  const hex = (n) => ((n + 256) % 256).toString(16).toUpperCase().padStart(2, '0');
+  const $ = (id) => document.getElementById(id);
+  let m = M8.motor_diag, x = new Array(8).fill(40), scen = 0, row = 0;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = $('pgnet8');
+  const X = [70, 166, 262, 358, 454, 550], gap = 44, cy = 205;
+  const pos = SIZES8.map((n, l) => Array.from({ length: n }, (_, i) => [X[l], cy + (i - (n - 1) / 2) * gap]));
+  const edges = [], nodes = [];
+  const gE = document.createElementNS(NS, 'g'), gN = document.createElementNS(NS, 'g');
+  for (let l = 0; l < 5; l++) for (let j = 0; j < SIZES8[l + 1]; j++) for (let i = 0; i < SIZES8[l]; i++) {
+    const a = pos[l][i], b = pos[l + 1][j];
+    const e = document.createElementNS(NS, 'line');
+    e.setAttribute('x1', a[0]); e.setAttribute('y1', a[1]); e.setAttribute('x2', b[0]); e.setAttribute('y2', b[1]);
+    gE.append(e); edges.push({ e, l, i, j });
+  }
+  pos.forEach((col, l) => col.forEach(([cx, cyy], i) => {
+    const g = document.createElementNS(NS, 'g');
+    const r = document.createElementNS(NS, 'circle'); r.setAttribute('cx', cx); r.setAttribute('cy', cyy); r.setAttribute('r', 15); r.setAttribute('class', 'nr');
+    const f = document.createElementNS(NS, 'circle'); f.setAttribute('cx', cx); f.setAttribute('cy', cyy); f.setAttribute('r', 15); f.setAttribute('class', 'nf');
+    const t = document.createElementNS(NS, 'text'); t.setAttribute('x', cx); t.setAttribute('y', cyy + 4); t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'nt');
+    g.append(r, f, t); gN.append(g); nodes.push({ f, t, l, i });
+  }));
+  const lab = document.createElementNS(NS, 'g'); lab.setAttribute('class', 'lab');
+  ['8 inputs', 'hidden 1', 'hidden 2', 'hidden 3', 'hidden 4', '8 outputs'].forEach((s, l) => { const t = document.createElementNS(NS, 'text'); t.setAttribute('x', X[l]); t.setAttribute('y', 22); t.setAttribute('text-anchor', 'middle'); t.textContent = s; lab.append(t); });
+  svg.append(gE, gN, lab);
+  const unit = (u) => (u === 'C' ? '°C' : u);
+  function fmtReal(v, u) { const d = Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2; return `${v.toFixed(d)} ${unit(u)}`; }
+  const quant = (v, r) => Math.min(127, Math.max(0, Math.round((v / r) * 127)));
+  function buildSliders() {
+    $('sliders8').innerHTML = m.inputs.map((inp, k) => `
+      <div class="sl">
+        <label for="t${k}"><span class="xn">x${k}</span> ${inp.name.replace('_', ' ')} <span class="small">· full scale ${inp.range} ${unit(inp.unit)}</span></label>
+        <div class="slrow"><input type="range" id="t${k}" min="0" max="127" step="1" value="${x[k]}"><output id="u${k}" class="num"></output></div>
+      </div>`).join('');
+    m.inputs.forEach((_, k) => $(`t${k}`).addEventListener('input', (e) => { x[k] = +e.target.value; update(); }));
+  }
+  function buildDemo() {
+    $('scen8').innerHTML = m.demo.map((d, i) => `<option value="${i}">${d.title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</option>`).join('');
+    scen = 0; row = 0;
+  }
+  function applyRow() {
+    const d = m.demo[scen]; const r = d.rows[row];
+    x = r.map((v, k) => quant(v, m.inputs[k].range));
+    m.inputs.forEach((_, k) => { $(`t${k}`).value = x[k]; });
+    $('scen8-pos').textContent = `Step ${row + 1} of ${d.rows.length}: ${r.map((v, k) => fmtReal(+v, m.inputs[k].unit)).join(', ')}`;
+    update();
+  }
+  $('scen8').addEventListener('change', (e) => { scen = +e.target.value; row = 0; applyRow(); });
+  $('step8').addEventListener('click', () => { row = (row + 1) % m.demo[scen].rows.length; applyRow(); });
+  const offs = [0]; { let wi = 0; for (let l = 0; l < 5; l++) { wi += SIZES8[l] * SIZES8[l + 1]; offs.push(wi); } }
+  function update() {
+    const { out, layers, cls } = infer8(m, x);
+    m.inputs.forEach((inp, k) => { $(`u${k}`).textContent = `${x[k]} · ${fmtReal((x[k] / 127) * inp.range, inp.unit)}`; });
+    nodes.forEach((n) => {
+      const v = layers[n.l][n.i];
+      const a = n.l === 5 ? Math.min(1, Math.abs(v) / 127) : v / 127;
+      n.f.style.fillOpacity = String(Math.max(0, Math.min(1, a)) * 0.9);
+      n.f.classList.toggle('neg', n.l === 5 && v < 0);
+      n.t.textContent = v;
+    });
+    edges.forEach((ed) => {
+      const w = m.weights[offs[ed.l] + ed.j * SIZES8[ed.l] + ed.i];
+      const c = w * layers[ed.l][ed.i];
+      const s = Math.min(1, Math.abs(c) / 4000);
+      ed.e.setAttribute('class', c > 0 ? 'pos' : c < 0 ? 'neg' : 'zero');
+      ed.e.style.strokeOpacity = String(c === 0 ? 0.12 : 0.15 + 0.85 * s);
+      ed.e.style.strokeWidth = String(0.8 + 2.2 * s);
+    });
+    const multi = m.kind === 'multilabel';
+    if (multi) {
+      const on = m.outputs.filter((_, k) => out[k] > 0);
+      $('decision8').innerHTML = `<span class="on">${on.length ? on.join(' · ') : 'all OFF'}</span><span class="small">ON when the output &gt; 0 · ${on.length} of 8 on</span>`;
+    } else {
+      $('decision8').innerHTML = `<span class="${cls ? 'on' : ''}">${m.outputs[cls]}</span><span class="small">class ${cls}: the largest of the 8 outputs</span>`;
+    }
+    $('olist8').innerHTML = m.outputs.map((name, k) => {
+      const v = out[k], hot = multi ? v > 0 : k === cls, w = Math.abs(v) / 127 * 50;
+      return `<li class="${hot ? 'hot' : ''}"><span class="on-n">y${k} ${name}</span><span class="bar"><i style="${v >= 0 ? `left:50%;width:${w}%` : `left:${50 - w}%;width:${w}%`}"></i></span><span class="num">${v}</span></li>`;
+    }).join('');
+    $('tx8').textContent = ['A5', ...x.map(hex)].join(' ');
+    $('rx8').textContent = ['5A', ...out.map(hex), hex(cls), hex(LATENCY8)].join(' ');
+  }
+  function select(key) {
+    m = M8[key];
+    document.querySelectorAll('#models8 button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.m === key)));
+    $('m8-meta').textContent = `${m.title} · ${m.kind === 'multilabel' ? 'int8 accuracy per output' : 'int8 accuracy'} ${(m.accuracy_int8 * 100).toFixed(1)} % on synthetic test data`;
+    $('crc8').textContent = crc16(modelImage8(m)).toString(16).toUpperCase().padStart(4, '0');
+    const r = selfTest8(m);
+    $('v8').textContent = `${r.pass} / ${r.total} golden vectors match in this browser`;
+    buildSliders(); buildDemo(); applyRow();
+  }
+  document.querySelectorAll('#models8 button').forEach((b) => b.addEventListener('click', () => select(b.dataset.m)));
+  select('motor_diag');
+  /* ---- LM-0 chat: load on demand ---- */
+  const lmwrap = $('lmwrap');
+  function loadLM() {
+    if (lmwrap.querySelector('iframe')) return;
+    lmwrap.innerHTML = `<iframe src="${import.meta.env.BASE_URL.replace(/\/$/, '')}/sim/lm0_playground.html" title="NetSilcon-LM-0 chat" loading="lazy"></iframe>`;
+    lmwrap.classList.add('loaded');
+  }
+  $('lmload').addEventListener('click', loadLM);
+  if (location.hash === '#lm0') loadLM();
+</script>
 <style>
   .verify { padding: 18px 20px; }
   .vline { margin: 0 0 6px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -295,6 +449,15 @@ const u = (p: string) => `${base}${p}`;
   .simwrap.loaded { padding: 0; display: block; height: min(86vh, 900px); min-height: 640px; }
   .simwrap :global(iframe) { width: 100%; height: 100%; border: 0; display: block; }
   .simnote { margin: 0; }
+  .olist { list-style: none; margin: 0 0 14px; padding: 12px 0 0; border-top: 1px solid var(--rule-2); display: grid; gap: 5px; }
+  .olist :global(li) { display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) 2.6em; gap: 8px; align-items: center; font-size: 13px; }
+  .olist :global(li .on-n) { font: 500 12px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .olist :global(li .bar) { position: relative; height: 10px; background: linear-gradient(90deg, transparent calc(50% - .5px), var(--ink) calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px)), var(--rule-2); }
+  .olist :global(li .bar i) { position: absolute; top: 2px; bottom: 2px; background: var(--mut); }
+  .olist :global(li.hot .bar i) { background: var(--acc); }
+  .olist :global(li.hot .on-n) { color: var(--acc); font-weight: 600; }
+  .olist :global(li .num) { text-align: right; }
+  #io8 .out > .olist { grid-column: 1; }
   @media (max-width: 960px) {
     .grid { grid-template-columns: minmax(0, 1fr); }
     .controls { grid-row: auto; order: 1; }

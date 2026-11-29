@@ -18,6 +18,8 @@ NetSilcon-6x4 is a neural network on FPGA: a fixed 4 -> 6 -> 6 -> 6 -> 6 -> 2 in
 
 NetSilcon-64x6 is the larger engine on the same board: a 16 -> 64 x 6 -> 16 int8 network, 22,528 weights in 32 block RAMs, 64 multiply-accumulate lanes, a 23,335-byte model with CRC-32. Measured: 448 clock cycles (16.6 us at 27 MHz) per inference, 3,200 vectors bit-exact on the FPGA, 31x fewer clock cycles than a laptop CPU (best C code). Its trained rover controller (16 LiDAR sectors -> speed, steering) made 19,200 hardware-in-the-loop decisions with 0 mismatches. A second NetSilcon-64x6 model, trained on the right-hand rule, reached the exit in 72 of 80 unseen simulated mazes with 0 crashes (the rover model: 38 of 80); a live maze simulator runs in the browser at ${a('/sim/maze_simulator.html')}. Anyone can train a NetSilcon-64x6 model from a CSV table (up to 16 inputs, up to 16 classes or values) with python/model/train_csv.py; GUIDE.md in the repository covers clone to application.
 
+New engines (Lab page, branches of the repository), measured on the Tang Nano 20K on 30 Nov 2026: NetSilcon-6x4-8IO (8 -> 6 x 4 -> 8, 236 parameters, 273-byte model with CRC-16, 26 clocks = 0.96 us, two models 576/576 bit-exact on the board); NetSilcon-LM-0 (a 27,834-parameter character-level language model for a pump controller on the 64x6 datapath, 14/14 board answers identical to the Python int8 model); NetSilcon-NF4x4 (a rewirable neuron fabric, 16 blocks x 4 neurons, wiring and weights uploaded in a 2,308-byte image, 8 networks bit-exact on one bitstream). NetSilcon-6x4-LGNs (logic gate networks, no weights) is simulated only.
+
 ## Main pages
 
 - [AI on FPGA: train and run your own model](${a('/ai-on-fpga/')}): what fits on a small FPGA, why, and the four steps from a CSV table to a model on the board
@@ -31,7 +33,8 @@ NetSilcon-64x6 is the larger engine on the same board: a 16 -> 64 x 6 -> 16 int8
 - [TinyML on FPGA](${a('/tinyml-fpga/')}): FPGA vs microcontroller, workflow
 - [Benchmarks](${a('/benchmarks/')}): same int8 network on FPGA, Cortex-M4, laptop CPU, edge GPU and NPU
 - [NetSilcon-Studio](${a('/studio/')}): training, quantization and upload tools
-- [Playground](${a('/playground/')}): bit-exact network in the browser and a rover simulator
+- [Playground](${a('/playground/')}): bit-exact networks in the browser (4- and 8-input engines), rover and maze simulators, and the LM-0 chat
+- [Lab](${a('/lab/')}): new engines with measured board results and honest limits
 - [Applications](${a('/applications/')}): including how to suggest a use case
 - [About and contact](${a('/about/')}): ${SITE.contact.linkedin}
 - [Roadmap](${a('/roadmap/')})

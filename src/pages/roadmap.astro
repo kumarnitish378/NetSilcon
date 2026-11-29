@@ -9,6 +9,7 @@ const detail: Record<string, string> = {
   'STM32 benchmark on real hardware': 'Replace the counted-instructions estimate with a measurement, including CMSIS-NN.',
   'NetSilcon-64x6: 16 → 64×6 → 16 on the same board, 448 clocks': '22,528 int8 weights in 32 block RAMs, 64 MAC lanes, 3,200 vectors bit-exact on the FPGA.',
   'Trained 64x6 rover controller: 19,200 HIL decisions, 0 mismatches': '16 LiDAR sectors in, speed and steering out. 0 crashes in 8 hardware-in-the-loop drives.',
+  'Three new engines on the board: 8 in / 8 out, a language model, a neuron fabric': 'NetSilcon-6x4-8IO, NetSilcon-LM-0 and NetSilcon-NF4x4, each bit-exact on the Tang Nano 20K (30 Nov 2026). See the Lab page.',
   'More network shapes and trained models': 'New engine shapes and new trained applications, each verified bit-exact on the FPGA before it is published.',
   'Support for more FPGA boards': 'The same engines on more boards beyond the Tang Nano 20K.',
   'The full NetSilcon-Studio toolchain': 'Train any network, pick any FPGA, generate the hardware.',
@@ -40,7 +41,7 @@ const detail: Record<string, string> = {
         <li>Not tested with real sensors yet. Real LiDAR noise, reflections and motor behaviour are still untested.</li>
         <li>Uploaded models live in registers. At power-off the built-in model comes back.</li>
         <li>The rover's safety stop and supervisor run on the PC in the simulator for now. They are designed to move into the FPGA.</li>
-        <li>The networks are deliberately small: 170 parameters (6x4) and 22,928 (64x6). They suit sensor-level decisions, not vision or language.</li>
+        <li>The networks are deliberately small: 170 parameters (6x4), 236 (6x4-8IO) and 22,928 (64x6). They suit sensor-level decisions. The 27,834-parameter LM-0 shows a language model for one machine, not open conversation.</li>
       </ul>
     </section>
   </div>

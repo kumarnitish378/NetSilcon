@@ -1,0 +1,130 @@
+---
+import Base from '../layouts/Base.astro';
+import SecHead from '../components/SecHead.astro';
+import Tag from '../components/Tag.astro';
+import { SITE } from '../config';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const u = (p: string) => `${base}${p}`;
+const tree = (branch: string, folder: string) => `${SITE.githubUrl.replace(/\/$/, '')}/tree/${branch}/NetSilcon-Models/${folder}`;
+
+const engines = [
+  {
+    id: 'io8', name: 'NetSilcon-6x4-8IO', state: 'On the board', cls: 'Available',
+    branch: 'netsilcon-6x4-8io', folder: 'NetSilcon-6x4-8IO', play: '/playground/#io8',
+    lede: 'The NetSilcon-6x4 idea with a wider door: 8 inputs and 8 outputs around the same four hidden layers of six neurons. The chip reports a class (the largest output), or an app reads the 8 outputs as 8 separate ON/OFF decisions.',
+    rows: [
+      ['Shape', '8 → 6 → 6 → 6 → 6 → 8, int8 weights, int16 biases', 'M'],
+      ['Model file', '204 weights + 32 biases + 5 shifts = 273-byte image, CRC-16', 'M'],
+      ['Compute', '64 multipliers (2 per neuron, reused 3 or 4 times), all 24 DSP blocks', 'M'],
+      ['Latency', '26 clocks = 0.96 µs at 27 MHz, a new input every 4 clocks', 'M'],
+      ['Gowin EDA', '48 % logic, 1 block RAM, Fmax 32.3 MHz (27 MHz needed)', 'M'],
+      ['On the Tang Nano 20K', 'both models 576 / 576 bit-exact; bad-CRC upload refused; upload 38 ms; self-test PASS', 'M'],
+    ],
+    limits: [
+      'Both models are trained on synthetic rules. The motor diagnosis model scores 99.85 % int8 because its 8 classes are cleanly separated by construction.',
+      'The greenhouse model shows the real limit of the shape: 8 independent decisions must pass through 6 hidden neurons. 91 % per output, but all 8 right together on only 43.7 % of samples.',
+    ],
+  },
+  {
+    id: 'lm0', name: 'NetSilcon-LM-0', state: 'On the board', cls: 'Available',
+    branch: 'netsilcon-lm-0', folder: 'NetSilcon-LM-0', play: '/playground/#lm0',
+    lede: 'A character-level language model on the NetSilcon-64x6 datapath. It reads the last 32 characters and writes the next one, again and again, until the answer is complete. It knows one small world: a pump controller.',
+    rows: [
+      ['Model', '27,834 parameters: 32-character context, 8-value embedding, 256 → 64 → 64 → 64 → 42', 'M'],
+      ['Speed', '510 clocks per character: about 52,900 characters per second at 27 MHz (computed)', 'E'],
+      ['Gowin EDA', '32 % logic, 17 / 46 block RAMs, 16 / 24 DSP, Fmax 63.1 MHz', 'M'],
+      ['On the Tang Nano 20K', '14 / 14 test answers identical to the Python int8 model, about 15 ms per answer over UART', 'M'],
+      ['Answer quality', '96.2 % correct on trained wordings, 53.1 % on new wordings (automatic grader)', 'M'],
+    ],
+    limits: [
+      'Identical to Python is not the same as right: in the board test some answers were wrong for the question. That is the model, not the hardware.',
+      'It is a domain model, not a general chatbot. 27,834 parameters are enough for one machine, not for open conversation.',
+    ],
+  },
+  {
+    id: 'nf4x4', name: 'NetSilcon-NF4x4', state: 'On the board', cls: 'Available',
+    branch: 'netsilcon-fabric-4x4', folder: 'NetSilcon-NF4x4', play: '',
+    lede: 'A neuron fabric, like an FPGA but made of neurons. 16 blocks of 4 int8 neurons, and the wiring between them is part of the uploaded file. So not only the numbers change at run time, the shape of the network does too.',
+    rows: [
+      ['Fabric', '16 blocks × 4 neurons, up to 32 inputs per block, up to 8 waves, feedback for memory', 'M'],
+      ['Model file', 'wiring + weights, 2,308-byte image, CRC-32, two banks', 'M'],
+      ['Gowin EDA', '47 % logic, 32 / 46 block RAMs, 16 / 24 DSP, Fmax 43.1 MHz', 'M'],
+      ['On the Tang Nano 20K', '8 different networks on one bitstream, 2,728 vectors, 0 mismatches; upload about 215 ms each', 'M'],
+      ['Latency', '60 to 158 clocks, set by the uploaded network (a 6x4 network: 133 clocks)', 'M'],
+    ],
+    limits: [
+      'Flexibility costs speed: the same 6x4 network takes 133 clocks on the fabric and 15 on the dedicated NetSilcon-6x4 engine.',
+      'The fabric is small: 64 neurons in total on this FPGA.',
+    ],
+  },
+  {
+    id: 'lgn', name: 'NetSilcon-6x4-LGNs', state: 'Simulation', cls: 'Preview',
+    branch: 'netsilcon-6x4-lgns', folder: 'NetSilcon-6x4-LGNs', play: '',
+    lede: 'Train the circuit, not the weights. A logic gate network learns which 2-input gate every node is (AND, XOR, NAND …) and is then frozen into pure combinational Verilog: no registers, no memory, no multipliers.',
+    rows: [
+      ['Task', 'rover obstacle avoidance from 4 corner distances (synthetic), speed and steering', 'M'],
+      ['Core', '0 flip-flops, 0 block RAM, 0 DSP (yosys)', 'M'],
+      ['Accuracy', 'both outputs right: 83.0 % with 5,760 gates, against 87.2 % for the int8 6x4-shaped network', 'M'],
+      ['Verification', 'Icarus Verilog 4,096 / 4,096 vectors bit-exact against Python', 'M'],
+    ],
+    limits: [
+      'Not run on the board yet, and no Gowin EDA build yet.',
+      'A new job means a new circuit, so a new bitstream: there is no model file to upload.',
+    ],
+  },
+];
+---
+<Base title="Lab: new NetSilcon engines" description="New NetSilcon engines from the lab: an 8-input 8-output network, a language model, a rewirable neuron fabric and logic gate networks, with measured results from the Tang Nano 20K FPGA." crumbs={[{ name: 'Lab', path: '/lab/' }]}>
+  <div class="wrap">
+    <header class="pagehd">
+      <div>
+        <span class="crumb">Lab</span>
+        <h1>New engines from the lab.</h1>
+        <p class="lede">Four experiments that grew out of NetSilcon-6x4 and NetSilcon-64x6. Three of them now run on the Tang Nano 20K, bit-exact with their Python models. Each lives on its own branch of the repository until it is ready for the main line.</p>
+      </div>
+      <div class="panel statusbox">
+        <p class="callout" style="margin:0 0 8px">Status, 30 Nov 2026</p>
+        {engines.map((e) => <div class="row"><a href={`#${e.id}`}>{e.name}</a><span class={`status ${e.cls}`}>{e.state}</span></div>)}
+        <p class="small" style="margin:8px 0 0">Every value carries a basis: <Tag b="M" /> measured <Tag b="E" /> estimated</p>
+      </div>
+    </header>
+
+    {engines.map((e, k) => (
+      <section class="sec" aria-labelledby={e.id} id={`${e.id}-sec`}>
+        <SecHead no={`§${k + 1} ${e.state}`} title={e.name} id={e.id}>{e.lede}</SecHead>
+        <div class="eng">
+          <div class="tbl-wrap">
+            <table>
+              <tbody>
+                {e.rows.map((r) => <tr><th scope="row">{r[0]}</th><td>{r[1]}</td><td class="b"><Tag b={r[2]} /></td></tr>)}
+              </tbody>
+            </table>
+          </div>
+          <div class="panel side">
+            <p class="callout" style="margin:0 0 6px">Honest limits</p>
+            <ul>{e.limits.map((l) => <li>{l}</li>)}</ul>
+            <div class="btns">
+              {e.play && <a class="btn pri" href={u(e.play)}>Try it in the playground</a>}
+              <a class="btn" href={tree(e.branch, e.folder)} target="_blank" rel="noopener">Code and logs on GitHub ↗</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    ))}
+
+    <section class="sec" aria-labelledby="board">
+      <SecHead no="How it was tested" title="One evening on the board." id="board">Each engine was built with Gowin EDA, programmed into the FPGA's SRAM and checked over USB serial against its golden vectors. Two problems showed up only on real hardware and were fixed: the NF4x4 fabric needed its configuration table kept in registers (Gowin had put it in 59 block RAMs, more than the chip has), and the 8IO engine needed one more pipeline register for timing margin. <a href={u('/news/three-engines-on-the-board/')}>The full story</a>.</SecHead>
+    </section>
+  </div>
+</Base>
+<style>
+  .eng { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; align-items: start; }
+  .eng th { width: 34%; }
+  .side { padding: 18px 20px; }
+  .side ul { margin: 0 0 14px; padding-left: 1.1em; }
+  .side li { padding: 4px 0; font-size: 15px; }
+  .side .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .statusbox { padding: 16px 20px; }
+  .statusbox .row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 4px 0; }
+  @media (max-width: 900px) { .eng { grid-template-columns: minmax(0, 1fr); } }
+</style>

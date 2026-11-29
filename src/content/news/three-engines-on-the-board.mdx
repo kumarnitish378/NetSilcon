@@ -1,0 +1,38 @@
+---
+title: "Three new engines, one evening on the board"
+description: "An 8-input 8-output network, a small language model and a rewirable neuron fabric all ran bit-exact on the Tang Nano 20K FPGA. Two problems showed up only on real hardware, and both were fixed."
+date: 2026-11-30
+order: 7
+---
+
+Three experiments had passed every simulation test but had never touched the real chip. One evening on the Tang Nano 20K changed that.
+
+| Engine | What it is | On the board |
+|---|---|---|
+| **NetSilcon-6x4-8IO** | 8 inputs, 8 outputs, the same four hidden layers of six neurons | two models, 576 / 576 bit-exact each, 26 clocks per answer |
+| **NetSilcon-LM-0** | a 27,834-parameter character-level language model for a pump controller | 14 / 14 answers identical to the Python model, character for character |
+| **NetSilcon-NF4x4** | a neuron fabric: 16 blocks of 4 neurons, the wiring is part of the uploaded file | 8 different networks on one bitstream, 2,728 vectors, 0 mismatches |
+
+[Try the 8-input engine and the language model in the browser →](/playground/#io8)
+
+## Simulation passed. The hardware still had two things to say.
+
+**The neuron fabric did not fit.** The open-source tools had built NF4x4 with 32 block RAMs. Gowin's own tools wanted 59, and the chip has 46. The reason: all 16 blocks read the wiring table at the same moment, and Gowin made a block-RAM copy for every reader. Telling it to keep that table in plain registers brought it back to 32. Nothing in the behaviour changed; the simulation still matches on every vector.
+
+**The 8-input engine was too close to the edge.** The first build met the 27 MHz clock with only 0.6 % to spare. The slowest path ran from one small phase counter, through a selector, into a multiplier built from logic cells (all 24 hardware multipliers were already in use). One extra register in front of the multipliers split that path in two: 32.3 MHz now, about 20 % margin, for 5 extra clocks of latency.
+
+There was a third surprise. A self-test build, where the weights were fixed constants, gave wrong answers on the board even though the same design was correct in simulation and correct with loadable weights. Keeping the weights as real registers fixed it. The exact cause inside the synthesis tool is not proven yet, so the lesson is simple: *test the bitstream you ship, on the chip you ship it on.*
+
+## What each one teaches
+
+- **8IO:** 8 decisions through a waist of 6 neurons. Simple outputs reach 95 to 99 %, but all eight are right together on only 43.7 % of the greenhouse test samples. The shape, not the training, is the limit.
+- **LM-0:** a language model can run on a small, low-cost FPGA board when it only needs to know one machine. Identical to Python is not the same as correct, though: some answers in the board test were wrong for the question, exactly as the Python model gets them wrong.
+- **NF4x4:** changing the shape at run time works, and it costs speed. A network that takes 15 clocks on its dedicated engine takes 133 on the fabric.
+
+## Honest limits
+
+- All three models are trained on synthetic data from written rules, not on real sensor logs.
+- Power has not been measured on the board yet.
+- A fourth experiment, logic gate networks (circuits instead of weights), has been simulated but not run on the board.
+
+The measured numbers, the Gowin reports and every log are in the repository branches, linked from the [Lab page](/lab/).
