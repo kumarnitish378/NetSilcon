@@ -58,17 +58,17 @@ const engines = [
     ],
   },
   {
-    id: 'lgn', page: '/netsilcon-lgn/', name: 'NetSilcon-6x4-LGNs', state: 'Simulation', cls: 'Preview',
+    id: 'lgn', page: '/netsilcon-lgn/', name: 'NetSilcon-6x4-LGNs', state: 'On the board', cls: 'Available',
     branch: 'netsilcon-6x4-lgns', folder: 'NetSilcon-6x4-LGNs', play: '',
     lede: 'Train the circuit, not the weights. A logic gate network learns which 2-input gate every node is (AND, XOR, NAND …) and is then frozen into pure combinational Verilog: no registers, no memory, no multipliers.',
     rows: [
       ['Task', 'rover obstacle avoidance from 4 corner distances (synthetic), speed and steering', 'M'],
-      ['Core', '0 flip-flops, 0 block RAM, 0 DSP (yosys)', 'M'],
+      ['Core', '0 flip-flops, 0 block RAM, 0 DSP; all 4 sizes on one bitstream: 43 % logic, 0 BSRAM, 0 DSP (Gowin EDA)', 'M'],
       ['Accuracy', 'both outputs right: 83.0 % with 5,760 gates, against 87.2 % for the int8 6x4-shaped network', 'M'],
-      ['Verification', 'Icarus Verilog 4,096 / 4,096 vectors bit-exact against Python', 'M'],
+      ['On the board', '16,384 / 16,384 golden vectors bit-exact, 4 circuits (30 Nov 2026)', 'M'],
     ],
     limits: [
-      'Not run on the board yet, and no Gowin EDA build yet.',
+      'Less accurate than the weight-based network on the same task, and the data is synthetic.',
       'A new job means a new circuit, so a new bitstream: there is no model file to upload.',
     ],
   },

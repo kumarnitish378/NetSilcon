@@ -1,0 +1,38 @@
+---
+title: "The FPGA drives the maze, and logic gates join the board"
+description: "The NetSilcon-64x6 maze model made 80,539 decisions on the Tang Nano 20K with 0 mismatches, all four logic gate networks ran bit-exact on one bitstream, and a delta-inference study shows 4.7x fewer clock cycles in simulation."
+date: 2026-11-30
+order: 8
+---
+
+Two things that had only run in simulation ran on the real chip today, and one new idea got its first numbers.
+
+| | What ran | Result |
+|---|---|---|
+| **Maze model** (NetSilcon-64x6) | the FPGA made every steering decision for a simulated rover in 30 mazes it had never seen | **27 solved, 0 crashes, 80,539 decisions, 0 mismatches** |
+| **Pump-health model** (NetSilcon-64x6) | uploaded over USB, then checked | 1,000 / 1,000 golden vectors; a damaged upload was refused |
+| **Logic gate networks** (NetSilcon-6x4-LGNs) | all four circuit sizes on one bitstream | **16,384 / 16,384 golden vectors bit-exact**, 0 block RAM, 0 DSP |
+
+## The chip in the loop
+
+In a hardware-in-the-loop test the simulator sends the 16 LiDAR distances to the board over USB, the FPGA answers with speed and steering, and the rover moves. Every answer was also computed in Python. All 30 runs came out identical to the Python runs, down to the time at the exit. The three mazes that were not solved time out the same way in Python: that is the model, not the hardware.
+
+The FPGA needs 16.6 µs per decision. The USB round trip took 16 ms on average, a thousand times longer. In a real robot the sensor would be wired to the FPGA directly.
+
+## Logic gates on the board
+
+A logic gate network has no weights: each node learned which 2-input gate it is, and the trained network became plain Verilog. All four sizes (720 to 5,760 gates) fit on one Tang Nano 20K together: 43 % of the logic, 191 registers (all in the UART wrapper), no block RAM, no multipliers. Gowin's tools needed far fewer logic cells than the open-source tools, because they build the input comparators from carry chains.
+
+One honest note from the bench: a test script started early and reprogrammed the board in the middle of the first maze run. The run was repeated from the start; both logs are in the repository.
+
+## New idea: compute only what changed
+
+A rover's sensors change a little at every step, and most neurons inside the network keep their value from one step to the next. A **delta engine** keeps last step's sums and adds only the changes. With integer maths this is exact. In simulation, on 42,009 maze decisions:
+
+- 0 answers different from the full computation
+- 95.8 clock cycles per decision instead of 448: **4.7x fewer**
+- only 14.5 % of the multiply-adds
+
+This is a simulation study for now; the open question for hardware is where to keep the 400 previous sums. Details: `python/delta/` in the NetSilcon-64x6 folder.
+
+[The maze engine →](/netsilcon-64x6/) · [Logic gate networks →](/netsilcon-lgn/) · [All Lab engines →](/lab/)

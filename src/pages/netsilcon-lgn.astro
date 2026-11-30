@@ -21,7 +21,7 @@ const faq = [
   { q: 'What is a logic gate network?', a: 'A neural network whose neurons are 2-input logic gates. During training every node holds a soft mix of all 16 possible gates (AND, OR, XOR, NAND …) and learns which one to be. After training each node is frozen to its single best gate, so the whole network becomes a plain digital circuit. The method follows Petersen et al., Deep Differentiable Logic Gate Networks (NeurIPS 2022).' },
   { q: 'Why put a logic gate network on an FPGA?', a: 'Because an FPGA is made of small lookup tables that are logic gates. A frozen gate network maps onto them directly: no multipliers, no weight memory, no registers in the core. In NetSilcon-6x4-LGNs the core uses 0 flip-flops, 0 block RAM and 0 DSP blocks.' },
   { q: 'Is it more accurate than the weight-based network?', a: 'Not yet. On the same synthetic rover task the best gate network gets both outputs right 83.0 % of the time, the int8 network with the NetSilcon-6x4 shape 87.2 %. Steering is the weak part, because comparing two sensors has to be rebuilt from scattered gates.' },
-  { q: 'Has it run on the Tang Nano 20K?', a: 'Not yet. The circuits match Python bit for bit in Icarus Verilog (4,096 of 4,096 vectors for all four sizes), and the open-source tools place and route them for the GW2AR-18. The Gowin EDA build and the board run are the next steps.' },
+  { q: 'Has it run on the Tang Nano 20K?', a: 'Yes. All four sizes sit side by side on one Tang Nano 20K bitstream behind a UART. On 30 November 2026 every golden vector matched Python: 16,384 of 16,384. Gowin EDA needed 43 % of the logic, 191 registers (all in the UART wrapper), no block RAM and no DSP.' },
   { q: 'Can I update the model without a new bitstream?', a: 'No, and that is the big trade-off. In a gate network the circuit is the model, so a new job means new Verilog and a new bitstream. The other NetSilcon engines keep the circuit fixed and load a model file instead.' },
 ];
 ---
@@ -29,14 +29,14 @@ const faq = [
   path="/netsilcon-lgn/" name="NetSilcon-6x4-LGNs" crumb="Lab · NetSilcon-6x4-LGNs"
   fullTitle="NetSilcon-6x4-LGNs: logic gate networks on FPGA, a trained circuit with no weights"
   description="Logic gate networks on FPGA: train which gate each node is, then freeze it into pure combinational Verilog. 0 registers, 0 BRAM, 0 DSP, bit-exact in simulation."
-  docline="NetSilcon-6x4-LGNs · Exp-01 · simulation and open-source build"
+  docline="NetSilcon-6x4-LGNs · FPGA reference · 30 Nov 2026"
   lede="Train the circuit, not the weights. Every node of a logic gate network learns which 2-input gate it is. After training the network is frozen into pure combinational Verilog: no multipliers, no weight memory, no registers. The wiring and the gate types are the model."
   codeUrl={gh()} codeDesc="Open-source logic gate network experiments for FPGA: differentiable 2-input gate networks trained in numpy, frozen into combinational Verilog with 0 registers, 0 block RAM and 0 DSP, verified bit-exact in Icarus Verilog for the Tang Nano 20K."
   keywords={['logic gate network', 'differentiable logic gate networks', 'LGN FPGA', 'weightless neural network', 'LUT neural network', 'combinational neural network Verilog', 'Tang Nano 20K']}
   buttons={[{ href: gh(), label: 'Code and results on GitHub', pri: true, ext: true }, { href: ghf('results/summary.md'), label: 'Results summary', ext: true }]}
-  proofNote="Measured in simulation (Icarus Verilog) and with the open-source yosys and nextpnr tools; not yet run on the board. Every number comes from a log file in the repository."
-  status={[{ label: 'Verification', state: 'Preview', note: 'Icarus Verilog, 4,096 / 4,096 vectors bit-exact, 4 sizes.' }, { label: 'Board run', state: 'Planned', note: 'Gowin EDA build and Tang Nano 20K test still to do.' }]}
-  proof={[{ value: 0, unit: '', label: 'flip-flops, block RAMs and DSPs in the core', basis: M }, { value: 4096, unit: '/4096', label: 'vectors bit-exact in simulation, every size', basis: M, sep: true }, { value: 83, unit: '%', label: 'both outputs right (83.03 %); int8 network 87.2 %', basis: M }, { value: 5, unit: '/5', label: 'deliberate bugs caught, each of 4 sizes', basis: M }]}
+  proofNote="Measured on the Sipeed Tang Nano 20K (Gowin GW2AR-18), in Icarus Verilog and with yosys and nextpnr. Every number comes from a log file in the repository."
+  status={[{ label: 'FPGA reference', state: 'Available', note: 'All 4 circuits on one Tang Nano 20K bitstream, Gowin EDA build, 30 Nov 2026.' }, { label: 'Closed loop', state: 'Planned', note: 'Driving the simulated rover from the board is still to do.' }]}
+  proof={[{ value: 0, unit: '', label: 'flip-flops, block RAMs and DSPs in the core', basis: M }, { value: 16384, unit: '', label: 'golden vectors bit-exact on the board, 4 circuits', basis: M, sep: true }, { value: 83, unit: '%', label: 'both outputs right (83.03 %); int8 network 87.2 %', basis: M }, { value: 191, unit: '', label: 'registers for all 4 circuits + UART; 0 BSRAM, 0 DSP', basis: M }]}
   faq={faq} faqNo="§8 FAQ"
 >
   <section class="sec" aria-labelledby="how">
@@ -78,6 +78,21 @@ const faq = [
     <p class="small">All <Tag b="M" /> from <a href={ghf('results/summary.md')} rel="noopener">results/summary.md</a>. Resources and Fmax from yosys and nextpnr (open-source tools) for the GW2AR-18; the Fmax includes a small register wrapper used only for timing analysis.</p>
   </section>
 
+  <section class="sec" aria-labelledby="board">
+    <SecHead no="§2b On the board" title="Four circuits on one Tang Nano 20K." id="board">All four sizes sit side by side on one bitstream behind a UART. The host picks a circuit and sends four sensor bytes; the FPGA loads them into input registers, lets the circuit settle for 15 clocks and sends back speed and steering. Board run of 30 November 2026.</SecHead>
+    <div class="tbl-wrap">
+      <table class="stack">
+        <tbody>
+          <tr><th scope="row">Golden vectors on the board</th><td><b>16,384 / 16,384 bit-exact</b>, 4,096 per circuit <Tag b="M" /></td></tr>
+          <tr><th scope="row">Gowin EDA, all 4 circuits + UART</th><td>8,769 / 20,736 logic (43 %): 4,783 LUT + 3,986 ALU <Tag b="M" /></td></tr>
+          <tr><th scope="row">Registers, block RAM, DSP</th><td>191 registers, all in the UART wrapper; 0 BSRAM; 0 DSP <Tag b="M" /></td></tr>
+          <tr><th scope="row">Timing</th><td>27.0 MHz in one clock (27 MHz needed); the design also gives the circuits 15 clocks <Tag b="M" /></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Gowin needed far fewer logic cells than the open-source tools (14,159 LUTs for the four cores alone): it builds the thermometer comparators from carry chains. Log: <a href={ghf('results/logs/20261130_100856_board_lgn.log')} rel="noopener">results/logs/20261130_100856_board_lgn.log</a></p>
+  </section>
+
   <section class="sec" aria-labelledby="learned">
     <SecHead no="§3 What Exp-01 shows" title="The idea works. It does not win yet." id="learned" />
     <div class="cols cols-2 notes lgn-notes">
@@ -109,7 +124,9 @@ const faq = [
 cd NetSilcon-FPGA/NetSilcon-Models/NetSilcon-6x4-LGNs/python
 python3 train.py --width 360 --epochs 80 --name exp01_w360    # train the gate network
 python3 export_verilog.py exp01_w360                          # freeze it into Verilog
-../fpga/run_fpga_checks.sh exp01_w360                         # Icarus bit-exact + yosys + nextpnr</code></pre>
+../fpga/run_fpga_checks.sh exp01_w360                         # Icarus bit-exact + yosys + nextpnr
+bash ../fpga/board/run_sim_uart.sh                             # board top with all 4 circuits
+python lgn_host.py COM7                                       # on the board (Gowin build: fpga/board/gowin_lgn.tcl)</code></pre>
   </section>
 
   <section class="sec" aria-labelledby="next">
@@ -117,7 +134,7 @@ python3 export_verilog.py exp01_w360                          # freeze it into V
     <ul class="lim prose">
       <li>Finer thresholds and learnable wiring, to close the steering gap.</li>
       <li>Comparator inputs (is the left sensor closer than the right?), still pure logic.</li>
-      <li>A UART top for hardware-in-the-loop tests on the Tang Nano 20K, and the Gowin EDA build.</li>
+      <li>Closed-loop rover tests with the board making the decisions.</li>
       <li>The same method on the trained NetSilcon-6x4 applications, for a direct comparison.</li>
     </ul>
   </section>
@@ -125,7 +142,7 @@ python3 export_verilog.py exp01_w360                          # freeze it into V
   <section class="sec" aria-labelledby="limits">
     <SecHead no="§7 Limits" title="What it does not do yet." id="limits" />
     <ul class="lim prose">
-      <li>Simulation and open-source tools only: not built with Gowin EDA and not run on the board.</li>
+      <li>Tested on the board with golden vectors; it has not yet driven the rover in a closed loop.</li>
       <li>Less accurate than the weight-based network on the same task.</li>
       <li>The data is synthetic, and a new job needs a new bitstream.</li>
     </ul>

@@ -139,7 +139,11 @@ const faq = [
           </tbody>
         </table>
       </div>
-      <p class="small">Simulation only <Tag b="M" />, bit-exact int8 maths; the Verilog simulation matches Python on all 1,200 golden vectors of the maze model (CRC-32 CA0156C9). Not yet run on the board. The model explores; it does not plan the shortest route.</p>
+      <p class="small">Simulation <Tag b="M" />, bit-exact int8 maths. The model explores; it does not plan the shortest route.</p>
+      <div class="issue" style="margin-top:18px">
+        <h3>On the board: the FPGA drives the maze (30 Nov 2026)</h3>
+        <p>The maze model was uploaded to the Tang Nano 20K (2.04 s, CRC-32 CA0156C9) and matched all 1,000 golden vectors. Then the real FPGA made every steering decision for the simulated rover in 30 unseen mazes (4 × 4, 6 × 6 and narrow 6 × 6): <b>27 solved, 0 crashes, 80,539 decisions, 0 mismatches</b> <Tag b="M" />, and every run was identical to the Python model, down to the time at the exit. The pump-health example model also ran on the board: 1,000 golden vectors, 0 mismatches, and a damaged upload was refused.</p>
+      </div>
       <p class="more"><a href={u('/playground/#maze')}>Watch it drive through a new maze in your browser →</a> &nbsp; <a href={u('/news/netsilcon-64x6-maze/')}>How it was trained →</a></p>
     </section>
 
