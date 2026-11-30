@@ -1,0 +1,216 @@
+---
+import Engine from '../layouts/Engine.astro';
+import SecHead from '../components/SecHead.astro';
+import BoardPhotos from '../components/BoardPhotos.astro';
+import Tag from '../components/Tag.astro';
+import { SITE } from '../config';
+import type { Basis } from '../data/facts';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const u = (p: string) => `${base}${p}`;
+const BR = 'netsilcon-6x4-8io', DIR = 'NetSilcon-Models/NetSilcon-6x4-8IO/';
+const gh = (p = '') => `${SITE.githubUrl}/tree/${BR}/${DIR}${p}`;
+const ghf = (p: string) => `${SITE.githubUrl}/blob/${BR}/${DIR}${p}`;
+const M = 'M' as Basis, E = 'E' as Basis;
+
+const specs: { title: string; rows: [string, string, Basis][] }[] = [
+  { title: 'Network', rows: [
+    ['Shape', '8 → 6 → 6 → 6 → 6 → 8, ReLU in the 4 hidden layers', M],
+    ['Parameters', '236: 204 int8 weights + 32 int16 biases, plus 5 layer shifts (0–15)', M],
+    ['Accumulator', '20-bit signed; worst case 32,767 + 8 · 127 · 127 = 161,799', M],
+    ['Outputs', '8 signed int8 values and a class byte (index of the largest, first one wins a tie)', M],
+  ] },
+  { title: 'Timing at 27 MHz', rows: [
+    ['Latency', '26 clocks = 0.96 µs, the same on every inference (hardware counter)', M],
+    ['Throughput', '1 new input every 4 clocks: 6.75 million inferences per second', E],
+    ['Gowin EDA Fmax', '32.32 MHz for the UART design, 27 MHz needed (20 % margin)', M],
+    ['Fully parallel option', '204 multipliers, 15 clocks, 1 input per clock (simulation, for a bigger chip)', M],
+  ] },
+  { title: 'Resources on the GW2AR-18 (Gowin EDA)', rows: [
+    ['Logic', '9,791 / 20,736 (48 %)', M],
+    ['Registers', '4,624 / 15,750 (30 %)', M],
+    ['Block RAM', '1 / 46 (upload staging buffer)', M],
+    ['DSP blocks', '24 / 24; 64 multipliers in total, 2 per neuron', M],
+  ] },
+  { title: 'Model loading', rows: [
+    ['Model image', '273 bytes: 204 weights, 32 biases (2 bytes each), 5 shifts', M],
+    ['Integrity', 'CRC-16/CCITT-FALSE; a wrong CRC or a cut-off upload is refused', M],
+    ['Upload time', '38 ms round trip over UART at 115200 baud', M],
+    ['Copy into the network', '274 clocks = 10.1 µs, only after the CRC passes', M],
+  ] },
+];
+
+const faq = [
+  { q: 'What is NetSilcon-6x4-8IO?', a: 'An open-source int8 neural network engine for FPGA with 8 inputs and 8 outputs around four hidden layers of six neurons (8 → 6 → 6 → 6 → 6 → 8, 236 parameters). The shape is fixed in Verilog; the weights, biases and shifts are a 273-byte file that you load over UART at run time.' },
+  { q: 'How fast is it on the Tang Nano 20K?', a: '26 clock cycles per inference, measured with a hardware counter: 0.96 µs at 27 MHz, the same on every run. A new input can start every 4 clocks. Over the USB serial port one question and answer take about 17 ms, because 115200 baud is the bottleneck, not the network.' },
+  { q: 'Why does it use only 64 multipliers for 204 weights?', a: 'Each neuron has 2 multipliers and uses them several times: 4 times in the 8-input layer and 3 times in the 6-input layers. With 2 multipliers per neuron in every layer the network fits the 24 DSP blocks of the GW2AR-18. A fully parallel version (204 multipliers, 15 clocks) is one parameter away for a larger FPGA.' },
+  { q: 'Can the 8 outputs be 8 different decisions?', a: 'Yes. The chip always sends all 8 output values and also the class (the largest output). A classifier uses the class; a controller can read each output as its own ON/OFF decision (ON when the value is above 0). The greenhouse model in the repository does exactly that.' },
+  { q: 'Is the FPGA result exactly the same as Python?', a: 'Yes. On the board, both models answered all 576 golden vectors bit for bit like the Python int8 model, including after uploading a new model. The stand-alone self-test bitstream streamed all 576 vectors back to back at full rate and passed too.' },
+  { q: 'What are the limits?', a: 'Eight independent decisions must pass through a waist of six hidden neurons. On the greenhouse example each output is right 91 % of the time, but all eight together only on 43.7 % of samples. Both models are trained on synthetic rules, and the power draw has not been measured yet.' },
+];
+---
+<Engine
+  path="/netsilcon-6x4-8io/" name="NetSilcon-6x4-8IO" crumb="Lab · NetSilcon-6x4-8IO"
+  fullTitle="NetSilcon-6x4-8IO: 8-input, 8-output int8 neural network on FPGA (Tang Nano 20K)"
+  description="An 8-input, 8-output int8 neural network on FPGA: 236 loadable parameters, 26 clocks (0.96 µs) per inference, bit-exact on a Tang Nano 20K. Open-source Verilog."
+  docline="NetSilcon-6x4-8IO · FPGA reference · 30 Nov 2026"
+  lede="NetSilcon-6x4 with a wider door. Eight sensor readings in, eight answers out, through the same four hidden layers of six neurons. The shape lives in the Verilog; the 273-byte model is a file you can swap at any time. One answer every 26 clock cycles, bit for bit the same as Python."
+  codeUrl={gh()} codeDesc="Open-source int8 neural network engine on FPGA in Verilog: 8 → 6 → 6 → 6 → 6 → 8, 236 loadable parameters, 64 shared multipliers, CRC-checked model upload over UART, for the Sipeed Tang Nano 20K."
+  keywords={['neural network on FPGA', 'int8 inference', 'Verilog neural network', 'Tang Nano 20K', 'edge AI', 'TinyML FPGA', 'multi-output classifier']}
+  buttons={[{ href: u('/playground/#io8'), label: 'Try it in the playground', pri: true }, { href: gh(), label: 'Code and logs on GitHub', ext: true }, { href: ghf('docs/architecture.md'), label: 'Architecture notes', ext: true }]}
+  status={[{ label: 'FPGA reference', state: 'Available', note: 'Runs on the Sipeed Tang Nano 20K, Gowin EDA build, 30 Nov 2026.' }, { label: 'Trained models', state: '2 files', note: 'Motor diagnosis (8 classes) and greenhouse controller (8 switches).' }]}
+  proof={[{ value: 26, unit: 'clk', label: 'latency, every inference · 0.96 µs at 27 MHz', basis: M }, { value: 236, unit: '', label: 'loadable parameters (273-byte model, CRC-16)', basis: M }, { value: 576, unit: '/576', label: 'golden vectors bit-exact on the board, each model', basis: M }, { value: 20, unit: '%', label: 'timing margin over 27 MHz (Gowin EDA)', basis: M }]}
+  faq={faq} faqNo="§9 FAQ"
+  usecase="Have a decision with up to 8 sensor readings and up to 8 outputs?"
+>
+  <section class="sec" aria-label="The board">
+    <BoardPhotos which={['board_angle_leds', 'board_top_leds']} caption="NetSilcon-6x4-8IO runs on this board: Sipeed Tang Nano 20K, Gowin GW2AR-18 FPGA" />
+  </section>
+
+  <section class="sec" aria-labelledby="how">
+    <SecHead no="§1 How it computes" title="Eight in, eight out, six neurons wide." id="how">Every neuron of a layer works at the same time. To fit the FPGA, each neuron owns two multipliers and uses them again and again: four times in the 8-input layer, three times in the 6-input layers. A layer is a small pipeline: pick the next slice of inputs, multiply and add, then ReLU, round, shift and clamp.</SecHead>
+    <figure class="fig">
+      <svg class="dg" viewBox="0 0 760 300" role="img" aria-labelledby="io8-t io8-d">
+        <title id="io8-t">NetSilcon-6x4-8IO dataflow</title>
+        <desc id="io8-d">Eight inputs go into layer 1 with six neurons, then three more hidden layers of six neurons, then an output layer with eight neurons. The largest output becomes the class. Each neuron has two multipliers that it reuses for each slice of its inputs.</desc>
+        <rect x="10" y="100" width="96" height="70" class="box" /><text x="58" y="130" class="t c">8 inputs</text><text x="58" y="150" class="s c">0…127 each</text>
+        {[0, 1, 2, 3, 4].map((l) => (
+          <g>
+            <rect x={140 + l * 110} y="70" width="88" height="130" class={l === 4 ? 'box acc' : 'box'} />
+            <text x={184 + l * 110} y="98" class="t c">{l === 4 ? 'L5' : `L${l + 1}`}</text>
+            <text x={184 + l * 110} y="118" class="s c">{l === 4 ? '8 neurons' : '6 neurons'}</text>
+            <text x={184 + l * 110} y="140" class="s c">2 MACs each</text>
+            <text x={184 + l * 110} y="160" class="s c">{l === 0 ? '4 slices' : '3 slices'}</text>
+            <text x={184 + l * 110} y="184" class="s c">{l === 0 ? '6 clocks' : '5 clocks'}</text>
+            <line x1={l === 0 ? 106 : 118 + l * 110} y1="135" x2={140 + l * 110} y2="135" class="wire acc" />
+          </g>
+        ))}
+        <line x1="668" y1="135" x2="690" y2="135" class="wire acc" />
+        <rect x="690" y="100" width="62" height="70" class="fill" /><text x="721" y="130" class="t c">argmax</text><text x="721" y="150" class="s c">class</text>
+        <text x="380" y="240" class="s c">one slice per clock: select slice → registers → 2 multipliers + adder → partial sum</text>
+        <text x="380" y="262" class="s c">last slice → ReLU (sign bit) · + 2^(s−1) · arithmetic shift · clamp → next layer</text>
+        <text x="380" y="286" class="s c">6 + 4 × 5 = 26 clocks per inference · a new input every 4 clocks</text>
+      </svg>
+      <figcaption><span>Fig. 1 · NetSilcon-6x4-8IO dataflow</span><span>64 multipliers for 204 weights</span></figcaption>
+    </figure>
+    <div class="cols cols-3 notes">
+      <div><span class="step-no">neuron maths</span><p class="mut">acc = bias + Σ x · w in a 20-bit accumulator, ReLU by the sign bit, then (acc + 2<sup>s−1</sup>) ≫ s and clamp to 0…127 (hidden) or −128…127 (output). The same maths as every NetSilcon engine and as the Python model.</p></div>
+      <div><span class="step-no">why 2 multipliers</span><p class="mut">Fully parallel, this shape needs 204 multipliers; two per neuron in every layer needs 64. That fits the GW2AR-18 with room for the UART and the loader, and costs only clocks, never accuracy.</p></div>
+      <div><span class="step-no">input latch</span><p class="mut">The input only has to be valid in the clock it is sent. Each layer copies it into a latch for the later slices, so the next input can already arrive. A test that scrambles the input afterwards proves the latch is needed.</p></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="specs">
+    <SecHead no="§2 Specifications" title="Key specifications." id="specs">From the FPGA reference at 27 MHz, the Gowin EDA V1.9.11.03 build report and the board logs.</SecHead>
+    <div class="specs">
+      {specs.map((g) => (
+        <div class="tbl-wrap"><table><caption>{g.title}</caption><tbody>
+          {g.rows.map((r) => <tr><th scope="row">{r[0]}</th><td>{r[1]}</td><td class="b"><Tag b={r[2]} /></td></tr>)}
+        </tbody></table></div>
+      ))}
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="board">
+    <SecHead no="§3 On the board" title="Measured on the Tang Nano 20K." id="board">The PC sends real UART frames to the FPGA and checks every answer against the Python int8 model. Run on 30 November 2026 with the final Gowin EDA bitstream.</SecHead>
+    <div class="tbl-wrap">
+      <table class="stack">
+        <thead><tr><th>Test</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td data-l="Test">Built-in motor model, 576 golden vectors</td><td data-l="Result"><b>576 / 576 bit-exact</b>, latency 26 clocks on every vector <Tag b="M" /></td></tr>
+          <tr><td data-l="Test">Upload the greenhouse model with a wrong CRC</td><td data-l="Result"><b>refused</b>, the motor model keeps answering <Tag b="M" /></td></tr>
+          <tr><td data-l="Test">Upload the greenhouse model</td><td data-l="Result">loaded in 38 ms, then <b>576 / 576 bit-exact</b> <Tag b="M" /></td></tr>
+          <tr><td data-l="Test">Upload the motor model again</td><td data-l="Result"><b>576 / 576 bit-exact</b> <Tag b="M" /></td></tr>
+          <tr><td data-l="Test">Stand-alone self-test, 576 vectors back to back, 1 every 4 clocks</td><td data-l="Result"><code>NetSilcon-6x4-8IO: PASS err=0x0000 n=0x240</code> <Tag b="M" /></td></tr>
+          <tr><td data-l="Test">One question and answer over USB serial</td><td data-l="Result">16.9 ms median round trip (the 115200-baud link, not the network) <Tag b="M" /></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Logs: <a href={gh('results/logs/hw_20261130_v2/')} rel="noopener">results/logs/hw_20261130_v2/</a> · Gowin reports: <a href={gh('docs/gowin_reports/')} rel="noopener">docs/gowin_reports/</a></p>
+  </section>
+
+  <section class="sec" aria-labelledby="models">
+    <SecHead no="§4 Two trained models" title="One bitstream, two very different jobs." id="models">Both models are trained in plain numpy, quantized to int8 and tested on 4,000 samples never used in training. The data comes from written rules (synthetic), so the numbers show what the engine and the tools can do, not how real motors or plants behave.</SecHead>
+    <div class="cols cols-2">
+      <div>
+        <h3>Motor diagnosis: 8 classes</h3>
+        <p class="mut">Current, voltage, speed, winding temperature, vibration, ambient temperature, current imbalance and supply ripple. Answer: HEALTHY or one of 7 faults (bind, cooling, under-voltage, over-voltage, bearing, phase loss, overload).</p>
+        <div class="tbl-wrap"><table><tbody>
+          <tr><th scope="row">int8 accuracy (chip maths)</th><td class="num">99.85 % <Tag b="M" /></td></tr>
+          <tr><th scope="row">float accuracy</th><td class="num">99.90 % <Tag b="M" /></td></tr>
+          <tr><th scope="row">weakest class</th><td class="num">BIND 99.22 % (384 / 387)</td></tr>
+          <tr><th scope="row">CRC-16, built into the bitstream</th><td class="num">612F</td></tr>
+        </tbody></table></div>
+        <p class="small">The classes are cleanly separated by construction, so treat this as a working pipeline, not a claim about real motors.</p>
+      </div>
+      <div>
+        <h3>Greenhouse controller: 8 switches</h3>
+        <p class="mut">Soil moisture, air temperature, humidity, light, CO₂, hour, water tank and wind. Each output is one switch: pump, fan, heater, mister, grow light, CO₂ valve, vent, alarm.</p>
+        <div class="tbl-wrap"><table><tbody>
+          <tr><th scope="row">per-output accuracy (int8)</th><td class="num">90.96 % <Tag b="M" /></td></tr>
+          <tr><th scope="row">all 8 right together</th><td class="num">43.7 % <Tag b="M" /></td></tr>
+          <tr><th scope="row">best / worst output</th><td class="num">HEATER 99.2 % · ALARM 71.8 %</td></tr>
+          <tr><th scope="row">CRC-16, uploaded</th><td class="num">57A7</td></tr>
+        </tbody></table></div>
+        <p class="small">ALARM depends on four separate conditions; six hidden neurons are not enough to learn all eight switches well. That is the honest limit of this shape.</p>
+      </div>
+    </div>
+    <p class="more"><a href={u('/playground/#io8')}>Move the eight inputs yourself in the playground →</a></p>
+  </section>
+
+  <section class="sec" aria-labelledby="lessons">
+    <SecHead no="§5 What the hardware taught" title="Two problems that only the real chip showed." id="lessons">Simulation passed every test before the board run. The FPGA still found two things, and both are fixed in the published design.</SecHead>
+    <div class="issue">
+      <h3>Timing was too tight</h3>
+      <p>The first Gowin build reached 27.17 MHz: 0.6 % margin. The slowest path started at the output layer's phase counter (driving 1,221 loads), ran through the input selector and into a multiplier built from logic cells, because all 24 DSP blocks were taken.</p>
+      <p>Fix: every layer now registers its selected inputs and weights one clock before the multipliers. Fmax 32.32 MHz, latency 21 → 26 clocks, results unchanged.</p>
+    </div>
+    <div class="issue">
+      <h3>Constant weights gave wrong answers</h3>
+      <p>A self-test build with the weights fixed as constants failed every vector on the board, although the same design passed in simulation and with loadable weights. With the weights kept as real registers, it passed.</p>
+      <p>Lesson: test the exact bitstream you ship, on the chip you ship it on. Whether this was a synthesis tool problem is not proven yet.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="family">
+    <SecHead no="§6 Family" title="NetSilcon-6x4 and NetSilcon-6x4-8IO side by side." id="family">Same neuron maths, same hidden layers, same UART style and CRC-checked upload.</SecHead>
+    <div class="tbl-wrap">
+      <table class="stack">
+        <thead><tr><th></th><th><a href={u('/netsilcon-6x4/')}>NetSilcon-6x4</a></th><th>NetSilcon-6x4-8IO</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" data-l="">Shape</th><td data-l="6x4">4 → 6×4 → 2</td><td data-l="8IO">8 → 6×4 → 8</td></tr>
+          <tr><th scope="row" data-l="">Parameters</th><td data-l="6x4">170 (201-byte image)</td><td data-l="8IO">236 (273-byte image)</td></tr>
+          <tr><th scope="row" data-l="">Multipliers</th><td data-l="6x4">72</td><td data-l="8IO">64</td></tr>
+          <tr><th scope="row" data-l="">Latency at 27 MHz</th><td data-l="6x4">15 clocks · 0.56 µs</td><td data-l="8IO">26 clocks · 0.96 µs</td></tr>
+          <tr><th scope="row" data-l="">Decision</th><td data-l="6x4">y1 &gt; y0</td><td data-l="8IO">class = largest of 8, or 8 switches</td></tr>
+          <tr><th scope="row" data-l="">Inference frame</th><td data-l="6x4"><code>A5 x0..x3</code> → 5 bytes</td><td data-l="8IO"><code>A5 x0..x7</code> → 11 bytes</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="try">
+    <SecHead no="§7 Try it" title="Run it on your own Tang Nano 20K." id="try">Everything lives on the repository branch <code>{BR}</code>. Simulation needs Python with numpy and Icarus Verilog; the board needs Gowin EDA and pyserial.</SecHead>
+<pre><code>git clone -b {BR} https://github.com/kumarnitish378/NetSilcon-FPGA.git
+cd NetSilcon-FPGA/NetSilcon-Models/NetSilcon-6x4-8IO
+bash fpga/scripts/run_all_tests.sh                      # Python, network, UART, upload, mutation tests
+cd python/host
+python netsilcon8_host.py COM7 --test                    # 576 golden vectors on the board
+python netsilcon8_host.py COM7 --load ../../models/greenhouse/greenhouse.json
+python netsilcon8_host.py EMU --demo                     # no board? a Python copy of the chip</code></pre>
+    <p class="small">UART protocol: <a href={ghf('docs/protocol.md')} rel="noopener">docs/protocol.md</a> · train your own 8-input model: <code>python/model/make_model.py</code>.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="limits">
+    <SecHead no="§8 Limits" title="What it does not do yet." id="limits" />
+    <ul class="lim prose">
+      <li>Six hidden neurons limit how many independent decisions the eight outputs can learn well.</li>
+      <li>Both models come from synthetic rules, not from real sensor logs.</li>
+      <li>Power has not been measured on the board. The engine is built for small sensor decisions, not images, audio or language.</li>
+      <li>An uploaded model lives in registers: at power-off the built-in model comes back.</li>
+    </ul>
+  </section>
+</Engine>
+<style>
+  .lim { margin: 0; padding-left: 1.2em; }
+  .lim li { padding: 5px 0; }
+</style>

@@ -9,7 +9,7 @@ const tree = (branch: string, folder: string) => `${SITE.githubUrl.replace(/\/$/
 
 const engines = [
   {
-    id: 'io8', name: 'NetSilcon-6x4-8IO', state: 'On the board', cls: 'Available',
+    id: 'io8', page: '/netsilcon-6x4-8io/', name: 'NetSilcon-6x4-8IO', state: 'On the board', cls: 'Available',
     branch: 'netsilcon-6x4-8io', folder: 'NetSilcon-6x4-8IO', play: '/playground/#io8',
     lede: 'The NetSilcon-6x4 idea with a wider door: 8 inputs and 8 outputs around the same four hidden layers of six neurons. The chip reports a class (the largest output), or an app reads the 8 outputs as 8 separate ON/OFF decisions.',
     rows: [
@@ -26,7 +26,7 @@ const engines = [
     ],
   },
   {
-    id: 'lm0', name: 'NetSilcon-LM-0', state: 'On the board', cls: 'Available',
+    id: 'lm0', page: '/netsilcon-lm-0/', name: 'NetSilcon-LM-0', state: 'On the board', cls: 'Available',
     branch: 'netsilcon-lm-0', folder: 'NetSilcon-LM-0', play: '/playground/#lm0',
     lede: 'A character-level language model on the NetSilcon-64x6 datapath. It reads the last 32 characters and writes the next one, again and again, until the answer is complete. It knows one small world: a pump controller.',
     rows: [
@@ -42,7 +42,7 @@ const engines = [
     ],
   },
   {
-    id: 'nf4x4', name: 'NetSilcon-NF4x4', state: 'On the board', cls: 'Available',
+    id: 'nf4x4', page: '/netsilcon-nf4x4/', name: 'NetSilcon-NF4x4', state: 'On the board', cls: 'Available',
     branch: 'netsilcon-fabric-4x4', folder: 'NetSilcon-NF4x4', play: '',
     lede: 'A neuron fabric, like an FPGA but made of neurons. 16 blocks of 4 int8 neurons, and the wiring between them is part of the uploaded file. So not only the numbers change at run time, the shape of the network does too.',
     rows: [
@@ -58,7 +58,7 @@ const engines = [
     ],
   },
   {
-    id: 'lgn', name: 'NetSilcon-6x4-LGNs', state: 'Simulation', cls: 'Preview',
+    id: 'lgn', page: '/netsilcon-lgn/', name: 'NetSilcon-6x4-LGNs', state: 'Simulation', cls: 'Preview',
     branch: 'netsilcon-6x4-lgns', folder: 'NetSilcon-6x4-LGNs', play: '',
     lede: 'Train the circuit, not the weights. A logic gate network learns which 2-input gate every node is (AND, XOR, NAND …) and is then frozen into pure combinational Verilog: no registers, no memory, no multipliers.',
     rows: [
@@ -84,7 +84,7 @@ const engines = [
       </div>
       <div class="panel statusbox">
         <p class="callout" style="margin:0 0 8px">Status, 30 Nov 2026</p>
-        {engines.map((e) => <div class="row"><a href={`#${e.id}`}>{e.name}</a><span class={`status ${e.cls}`}>{e.state}</span></div>)}
+        {engines.map((e) => <div class="row"><a href={u(e.page)}>{e.name}</a><span class={`status ${e.cls}`}>{e.state}</span></div>)}
         <p class="small" style="margin:8px 0 0">Every value carries a basis: <Tag b="M" /> measured <Tag b="E" /> estimated</p>
       </div>
     </header>
@@ -104,7 +104,8 @@ const engines = [
             <p class="callout" style="margin:0 0 6px">Honest limits</p>
             <ul>{e.limits.map((l) => <li>{l}</li>)}</ul>
             <div class="btns">
-              {e.play && <a class="btn pri" href={u(e.play)}>Try it in the playground</a>}
+              <a class="btn pri" href={u(e.page)}>Full page: {e.name} →</a>
+              {e.play && <a class="btn" href={u(e.play)}>Try it in the playground</a>}
               <a class="btn" href={tree(e.branch, e.folder)} target="_blank" rel="noopener">Code and logs on GitHub ↗</a>
             </div>
           </div>

@@ -1,0 +1,143 @@
+---
+import Engine from '../layouts/Engine.astro';
+import SecHead from '../components/SecHead.astro';
+import Tag from '../components/Tag.astro';
+import { SITE } from '../config';
+import type { Basis } from '../data/facts';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const u = (p: string) => `${base}${p}`;
+const BR = 'netsilcon-6x4-lgns', DIR = 'NetSilcon-Models/NetSilcon-6x4-LGNs/';
+const gh = (p = '') => `${SITE.githubUrl}/tree/${BR}/${DIR}${p}`;
+const ghf = (p: string) => `${SITE.githubUrl}/blob/${BR}/${DIR}${p}`;
+const M = 'M' as Basis;
+
+const sizes = [
+  ['w180', '720', '90.00 %', '83.33 %', '74.51 %', '875', '89.76 MHz'],
+  ['w360', '1,440', '90.39 %', '89.40 %', '80.49 %', '1,985', '46.59 MHz'],
+  ['w720', '2,880', '91.67 %', '90.76 %', '82.91 %', '3,914', '37.25 MHz'],
+  ['w1440', '5,760', '91.91 %', '90.64 %', '83.03 %', '7,385', '32.19 MHz'],
+];
+const faq = [
+  { q: 'What is a logic gate network?', a: 'A neural network whose neurons are 2-input logic gates. During training every node holds a soft mix of all 16 possible gates (AND, OR, XOR, NAND …) and learns which one to be. After training each node is frozen to its single best gate, so the whole network becomes a plain digital circuit. The method follows Petersen et al., Deep Differentiable Logic Gate Networks (NeurIPS 2022).' },
+  { q: 'Why put a logic gate network on an FPGA?', a: 'Because an FPGA is made of small lookup tables that are logic gates. A frozen gate network maps onto them directly: no multipliers, no weight memory, no registers in the core. In NetSilcon-6x4-LGNs the core uses 0 flip-flops, 0 block RAM and 0 DSP blocks.' },
+  { q: 'Is it more accurate than the weight-based network?', a: 'Not yet. On the same synthetic rover task the best gate network gets both outputs right 83.0 % of the time, the int8 network with the NetSilcon-6x4 shape 87.2 %. Steering is the weak part, because comparing two sensors has to be rebuilt from scattered gates.' },
+  { q: 'Has it run on the Tang Nano 20K?', a: 'Not yet. The circuits match Python bit for bit in Icarus Verilog (4,096 of 4,096 vectors for all four sizes), and the open-source tools place and route them for the GW2AR-18. The Gowin EDA build and the board run are the next steps.' },
+  { q: 'Can I update the model without a new bitstream?', a: 'No, and that is the big trade-off. In a gate network the circuit is the model, so a new job means new Verilog and a new bitstream. The other NetSilcon engines keep the circuit fixed and load a model file instead.' },
+];
+---
+<Engine
+  path="/netsilcon-lgn/" name="NetSilcon-6x4-LGNs" crumb="Lab · NetSilcon-6x4-LGNs"
+  fullTitle="NetSilcon-6x4-LGNs: logic gate networks on FPGA, a trained circuit with no weights"
+  description="Logic gate networks on FPGA: train which gate each node is, then freeze it into pure combinational Verilog. 0 registers, 0 BRAM, 0 DSP, bit-exact in simulation."
+  docline="NetSilcon-6x4-LGNs · Exp-01 · simulation and open-source build"
+  lede="Train the circuit, not the weights. Every node of a logic gate network learns which 2-input gate it is. After training the network is frozen into pure combinational Verilog: no multipliers, no weight memory, no registers. The wiring and the gate types are the model."
+  codeUrl={gh()} codeDesc="Open-source logic gate network experiments for FPGA: differentiable 2-input gate networks trained in numpy, frozen into combinational Verilog with 0 registers, 0 block RAM and 0 DSP, verified bit-exact in Icarus Verilog for the Tang Nano 20K."
+  keywords={['logic gate network', 'differentiable logic gate networks', 'LGN FPGA', 'weightless neural network', 'LUT neural network', 'combinational neural network Verilog', 'Tang Nano 20K']}
+  buttons={[{ href: gh(), label: 'Code and results on GitHub', pri: true, ext: true }, { href: ghf('results/summary.md'), label: 'Results summary', ext: true }]}
+  proofNote="Measured in simulation (Icarus Verilog) and with the open-source yosys and nextpnr tools; not yet run on the board. Every number comes from a log file in the repository."
+  status={[{ label: 'Verification', state: 'Preview', note: 'Icarus Verilog, 4,096 / 4,096 vectors bit-exact, 4 sizes.' }, { label: 'Board run', state: 'Planned', note: 'Gowin EDA build and Tang Nano 20K test still to do.' }]}
+  proof={[{ value: 0, unit: '', label: 'flip-flops, block RAMs and DSPs in the core', basis: M }, { value: 4096, unit: '/4096', label: 'vectors bit-exact in simulation, every size', basis: M, sep: true }, { value: 83, unit: '%', label: 'both outputs right (83.03 %); int8 network 87.2 %', basis: M }, { value: 5, unit: '/5', label: 'deliberate bugs caught, each of 4 sizes', basis: M }]}
+  faq={faq} faqNo="§8 FAQ"
+>
+  <section class="sec" aria-labelledby="how">
+    <SecHead no="§1 How it computes" title="Sensors to thermometer bits to gates to votes." id="how">Four 8-bit distances become threshold bits, four layers of learned gates combine them, and each class counts its votes. Everything is wires and lookup tables; the answer settles in one pass with no clock inside the core.</SecHead>
+    <figure class="fig">
+      <svg class="dg" viewBox="0 0 760 250" role="img" aria-labelledby="lg-t lg-d">
+        <title id="lg-t">NetSilcon-6x4-LGNs dataflow</title>
+        <desc id="lg-d">Four 8-bit sensor values go through a thermometer encoder of 124 constant comparators, then four layers of learned 2-input logic gates, then a popcount per class and an argmax that gives speed and steering.</desc>
+        <rect x="10" y="80" width="100" height="70" class="box" /><text x="60" y="110" class="t c">4 sensors</text><text x="60" y="130" class="s c">8 bit each</text>
+        <line x1="110" y1="115" x2="140" y2="115" class="wire acc" />
+        <rect x="140" y="80" width="120" height="70" class="box" /><text x="200" y="110" class="t c">thermometer</text><text x="200" y="130" class="s c">124 comparators</text>
+        <line x1="260" y1="115" x2="290" y2="115" class="wire acc" />
+        {[0, 1, 2, 3].map((l) => (
+          <g>
+            <rect x={290 + l * 80} y="60" width="66" height="110" class="fill" />
+            <text x={323 + l * 80} y="100" class="t c">gates</text><text x={323 + l * 80} y="120" class="s c">layer {l + 1}</text><text x={323 + l * 80} y="140" class="s c">AND·XOR…</text>
+            {l < 3 && <line x1={356 + l * 80} y1="115" x2={370 + l * 80} y2="115" class="wire acc" />}
+          </g>
+        ))}
+        <line x1="596" y1="115" x2="620" y2="115" class="wire acc" />
+        <rect x="620" y="80" width="130" height="70" class="box acc" /><text x="685" y="105" class="t c">popcount</text><text x="685" y="124" class="s c">+ argmax</text><text x="685" y="140" class="s c">speed, steer</text>
+        <text x="380" y="210" class="s c">each gate learns 1 of 16 functions of 2 inputs · frozen after training · core: 0 FF, 0 BRAM, 0 DSP</text>
+      </svg>
+      <figcaption><span>Fig. 1 · A trained circuit instead of weights</span><span>Exp-01: rover obstacle avoidance</span></figcaption>
+    </figure>
+  </section>
+
+  <section class="sec" aria-labelledby="results">
+    <SecHead no="§2 Results" title="Four sizes, one task, all bit-exact." id="results">Exp-01: speed (4 levels) and steering (5 levels) from 4 corner distance sensors, labels from written rules (synthetic), 40,000 training and 8,000 test samples. Gates per layer: 180 to 1,440.</SecHead>
+    <div class="tbl-wrap">
+      <table class="stack">
+        <thead><tr><th>Model</th><th class="r">Gates</th><th class="r">Speed</th><th class="r">Steer</th><th class="r">Both right</th><th class="r">Core LUTs</th><th class="r">Fmax (wrapper)</th></tr></thead>
+        <tbody>
+          {sizes.map((r) => <tr><td data-l="Model"><b>{r[0]}</b></td><td data-l="Gates" class="num r">{r[1]}</td><td data-l="Speed" class="num r">{r[2]}</td><td data-l="Steer" class="num r">{r[3]}</td><td data-l="Both" class="num r">{r[4]}</td><td data-l="LUTs" class="num r">{r[5]}</td><td data-l="Fmax" class="num r nw">{r[6]}</td></tr>)}
+          <tr class="us"><td data-l="Model"><b>int8 network, 6x4 shape</b></td><td data-l="Gates" class="num r">219 params</td><td data-l="Speed" class="num r">89.98 %</td><td data-l="Steer" class="num r">97.02 %</td><td data-l="Both" class="num r"><b>87.22 %</b></td><td data-l="LUTs" class="num r">–</td><td data-l="Fmax" class="num r">–</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">All <Tag b="M" /> from <a href={ghf('results/summary.md')} rel="noopener">results/summary.md</a>. Resources and Fmax from yosys and nextpnr (open-source tools) for the GW2AR-18; the Fmax includes a small register wrapper used only for timing analysis.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="learned">
+    <SecHead no="§3 What Exp-01 shows" title="The idea works. It does not win yet." id="learned" />
+    <div class="cols cols-2 notes lgn-notes">
+      <div><span class="step-no">works end to end</span><p class="mut">A circuit trained on a PC became Verilog that matches Python on every one of 4,096 vectors, in all four sizes, with no registers, memory or multipliers in the core.</p></div>
+      <div><span class="step-no">not better yet</span><p class="mut">83.0 % against 87.2 % for the weights version. Speed is similar (about 91 %); steering is weaker (90.7 % against 97.0 %).</p></div>
+      <div><span class="step-no">width saturates</span><p class="mut">Going from 720 to 1,440 gates per layer doubled the area and gained 0.1 %. More gates is not the fix.</p></div>
+      <div><span class="step-no">probable cause</span><p class="mut">Steering depends on the difference between two sensors. With thermometer bits and random wiring, the network must rebuild a comparator from scattered gates. Next experiments add learnable wiring and comparator inputs.</p></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="compare">
+    <SecHead no="§4 Gates vs weights" title="Two ways to put a network into a chip." id="compare" />
+    <div class="tbl-wrap">
+      <table class="stack">
+        <thead><tr><th></th><th>Weights (NetSilcon-6x4 and family)</th><th>Logic gate network</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" data-l="">Hardware</th><td data-l="Weights">multipliers, adders, weight registers or RAM</td><td data-l="Gates">lookup tables only</td></tr>
+          <tr><th scope="row" data-l="">New job</th><td data-l="Weights">upload a model file</td><td data-l="Gates">new Verilog and a new bitstream</td></tr>
+          <tr><th scope="row" data-l="">Accuracy on Exp-01</th><td data-l="Weights">87.2 % both right</td><td data-l="Gates">83.0 % both right</td></tr>
+          <tr><th scope="row" data-l="">Best for</th><td data-l="Weights">products that change their model in the field</td><td data-l="Gates">a fixed decision at the lowest possible hardware cost</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="try">
+    <SecHead no="§5 Try it" title="Train a circuit, export Verilog, check it." id="try">On the repository branch <code>{BR}</code>. Needs Python with numpy, Icarus Verilog and (for resources) yosys and nextpnr.</SecHead>
+<pre><code>git clone -b {BR} https://github.com/kumarnitish378/NetSilcon-FPGA.git
+cd NetSilcon-FPGA/NetSilcon-Models/NetSilcon-6x4-LGNs/python
+python3 train.py --width 360 --epochs 80 --name exp01_w360    # train the gate network
+python3 export_verilog.py exp01_w360                          # freeze it into Verilog
+../fpga/run_fpga_checks.sh exp01_w360                         # Icarus bit-exact + yosys + nextpnr</code></pre>
+  </section>
+
+  <section class="sec" aria-labelledby="next">
+    <SecHead no="§6 Next" title="Planned experiments." id="next" />
+    <ul class="lim prose">
+      <li>Finer thresholds and learnable wiring, to close the steering gap.</li>
+      <li>Comparator inputs (is the left sensor closer than the right?), still pure logic.</li>
+      <li>A UART top for hardware-in-the-loop tests on the Tang Nano 20K, and the Gowin EDA build.</li>
+      <li>The same method on the trained NetSilcon-6x4 applications, for a direct comparison.</li>
+    </ul>
+  </section>
+
+  <section class="sec" aria-labelledby="limits">
+    <SecHead no="§7 Limits" title="What it does not do yet." id="limits" />
+    <ul class="lim prose">
+      <li>Simulation and open-source tools only: not built with Gowin EDA and not run on the board.</li>
+      <li>Less accurate than the weight-based network on the same task.</li>
+      <li>The data is synthetic, and a new job needs a new bitstream.</li>
+    </ul>
+    <p class="more"><a href={u('/lab/')}>All Lab engines →</a> &nbsp; <a href={u('/neural-network-on-fpga/')}>How a weight-based network runs on an FPGA →</a></p>
+  </section>
+</Engine>
+<style>
+  .lim { margin: 0; padding-left: 1.2em; }
+  .lim li { padding: 5px 0; }
+</style>
+<style>
+  .lgn-notes > :nth-child(3) { border-left: 0; padding-left: 0; }
+  .lgn-notes > :nth-child(n+3) { border-top: 1px solid var(--rule); }
+  @media (max-width: 760px) { .lgn-notes > * { border-left: 0; padding-left: 0; } }
+</style>

@@ -35,6 +35,11 @@ New engines (Lab page, branches of the repository), measured on the Tang Nano 20
 - [NetSilcon-Studio](${a('/studio/')}): training, quantization and upload tools
 - [Playground](${a('/playground/')}): bit-exact networks in the browser (4- and 8-input engines), rover and maze simulators, and the LM-0 chat
 - [Lab](${a('/lab/')}): new engines with measured board results and honest limits
+- [NetSilcon-6x4-8IO](${a('/netsilcon-6x4-8io/')}): 8 inputs, 8 outputs, 26 clocks, two models bit-exact on the board, timing and constant-folding lessons
+- [NetSilcon-LM-0](${a('/netsilcon-lm-0/')}): a 27,834-parameter character-level language model on the FPGA, 510 clocks per character
+- [NetSilcon-NF4x4](${a('/netsilcon-nf4x4/')}): rewirable neuron fabric, network shape and weights uploaded at run time, 8 networks on one bitstream
+- [NetSilcon-6x4-LGNs](${a('/netsilcon-lgn/')}): logic gate networks frozen into combinational Verilog, 0 registers, simulation only
+- [Language model on FPGA](${a('/language-model-on-fpga/')}): guide: what fits on a small FPGA, generation in hardware, int8 training, measured numbers
 - [Applications](${a('/applications/')}): including how to suggest a use case
 - [About and contact](${a('/about/')}): ${SITE.contact.linkedin}
 - [Roadmap](${a('/roadmap/')})

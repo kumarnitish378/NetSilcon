@@ -1,0 +1,100 @@
+---
+// Product page for one NetSilcon engine: hero, status box, measured-number strip, body sections (slot),
+// FAQ, and structured data (SoftwareSourceCode + FAQPage) for search engines and AI assistants.
+import Base from './Base.astro';
+import SecHead from '../components/SecHead.astro';
+import Proof from '../components/Proof.astro';
+import Tag from '../components/Tag.astro';
+import { SITE, useCaseUrl } from '../config';
+import type { Basis } from '../data/facts';
+
+interface Props {
+  path: string; name: string; fullTitle: string; description: string; docline: string; crumb: string;
+  lede: string; codeUrl: string; codeDesc: string; keywords: string[];
+  buttons: { href: string; label: string; pri?: boolean; ext?: boolean }[];
+  status: { label: string; state: string; note?: string }[];
+  proofNote?: string;
+  proof: { value: number; unit: string; label: string; basis: Basis; sep?: boolean }[];
+  faq: { q: string; a: string }[]; faqNo: string; usecase?: string;
+}
+const p = Astro.props;
+---
+<Base
+  fullTitle={p.fullTitle}
+  description={p.description}
+  crumbs={[{ name: 'Lab', path: '/lab/' }, { name: p.name, path: p.path }]}
+  jsonld={[
+    { '@type': 'SoftwareSourceCode', name: p.name, description: p.codeDesc, codeRepository: p.codeUrl, programmingLanguage: ['Verilog', 'Python'], runtimePlatform: 'Sipeed Tang Nano 20K (Gowin GW2AR-18 FPGA)', license: 'https://www.apache.org/licenses/LICENSE-2.0', keywords: p.keywords.join(', '), dateModified: '2026-11-30', author: { '@type': 'Person', name: SITE.author } },
+    { '@type': 'FAQPage', mainEntity: p.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+  ]}
+>
+  <div class="wrap engine">
+    <div class="docline"><span>{p.docline}</span><span>every value carries a basis: <Tag b="M" /> measured <Tag b="E" /> estimated</span></div>
+    <header class="pagehd">
+      <div>
+        <span class="crumb">{p.crumb}</span>
+        <h1>{p.name}</h1>
+        <p class="lede">{p.lede}</p>
+        <div class="btns" style="margin-top:24px">
+          {p.buttons.map((b) => <a class={b.pri ? 'btn pri' : 'btn'} href={b.href} rel={b.ext ? 'noopener' : undefined} target={b.ext ? '_blank' : undefined}>{b.label}</a>)}
+        </div>
+      </div>
+      <div class="panel statusbox">
+        {p.status.map((s) => (
+          <>
+            <div class="row"><span class="callout">{s.label}</span><span class={`status ${s.state}`}>{s.state === 'Available' ? 'On the board' : s.state === 'Preview' ? 'Simulation' : s.state}</span></div>
+            {s.note && <p class="small">{s.note}</p>}
+          </>
+        ))}
+      </div>
+    </header>
+
+    <Proof items={p.proof} />
+    <p class="small proofnote">{Astro.props.proofNote ?? 'Measured on the Sipeed Tang Nano 20K (Gowin GW2AR-18) at 27 MHz unless marked otherwise. Every number comes from a log file in the repository.'}</p>
+
+    <slot />
+
+    <section class="sec" aria-labelledby="faq">
+      <SecHead no={p.faqNo} title="Questions people ask." id="faq" />
+      <div class="faq">
+        {p.faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+      </div>
+      {useCaseUrl && p.usecase && <p class="usecase">{p.usecase} <a href={useCaseUrl} rel="noopener">Suggest it on LinkedIn</a>.</p>}
+    </section>
+  </div>
+</Base>
+
+<style>
+  .engine :global(.statusbox) { padding: 18px 20px; display: grid; gap: 8px; }
+  .engine :global(.statusbox .row) { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--rule-2); padding-top: 10px; }
+  .engine :global(.statusbox .row:first-child) { border-top: 0; padding-top: 0; }
+  .engine :global(.statusbox .small) { margin: 0 0 4px; }
+  .engine :global(.specs) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .engine :global(.specs caption) { text-align: left; font: 700 16px var(--head); padding: 12px 14px 10px; border-bottom: 1px solid var(--ink); }
+  .engine :global(.specs th) { font: 400 14px var(--sans); color: var(--mut); white-space: normal; border-bottom: 1px solid var(--rule-2); width: 40%; vertical-align: top; padding-top: 11px; }
+  .engine :global(.specs td) { font-size: 15px; }
+  .engine :global(.specs td.b) { width: 1%; text-align: right; }
+  .engine :global(.notes) { margin-top: 24px; }
+  .engine :global(.notes .mut) { font-size: 15px; }
+  .engine :global(.fig svg) { width: 100%; height: auto; font-family: var(--mono); }
+  .engine :global(.dg .box) { fill: var(--surface); stroke: var(--ink); stroke-width: 1; }
+  .engine :global(.dg .box.acc) { stroke: var(--acc); stroke-width: 1.6; }
+  .engine :global(.dg .box.dim) { stroke-dasharray: 4 3; }
+  .engine :global(.dg .fill) { fill: var(--acc-bg); stroke: var(--acc); stroke-width: 1.2; }
+  .engine :global(.dg .wire) { stroke: var(--mut); stroke-width: 0.9; fill: none; }
+  .engine :global(.dg .wire.acc) { stroke: var(--acc); stroke-width: 1.4; }
+  .engine :global(.dg .loop) { stroke: var(--acc); stroke-dasharray: 5 4; fill: none; stroke-width: 1.2; }
+  .engine :global(.dg .t) { font-size: 13px; fill: var(--ink); font-weight: 500; }
+  .engine :global(.dg .s) { font-size: 11px; fill: var(--mut); }
+  .engine :global(.dg .c) { text-anchor: middle; }
+  .engine :global(.prose p), .engine :global(.prose li) { max-width: 72ch; }
+  .engine :global(.issue) { border-left: 3px solid var(--acc); padding: 4px 0 4px 16px; margin: 0 0 18px; max-width: 80ch; }
+  .engine :global(.issue h3) { margin: 0 0 6px; font-size: 18px; }
+  .engine :global(.issue p) { margin: 0 0 6px; }
+  .faq details { border-top: 1px solid var(--rule); padding: 12px 0; max-width: 820px; }
+  .faq summary { cursor: pointer; font-weight: 600; }
+  .faq p { margin: 8px 0 0; color: var(--mut); }
+  .usecase { margin-top: 28px; padding: 16px 18px; border-left: 3px solid var(--acc); background: var(--acc-bg); max-width: 820px; }
+  .proofnote { margin-top: 8px; }
+  @media (max-width: 960px) { .engine :global(.specs) { grid-template-columns: minmax(0, 1fr); } }
+</style>

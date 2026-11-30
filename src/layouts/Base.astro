@@ -24,6 +24,11 @@ const primary = [
 ];
 const secondary = [
   { href: '/ai-on-fpga/', label: 'AI on FPGA: train and run your own' },
+  { href: '/language-model-on-fpga/', label: 'Language model on FPGA' },
+  { href: '/netsilcon-6x4-8io/', label: 'NetSilcon-6x4-8IO' },
+  { href: '/netsilcon-lm-0/', label: 'NetSilcon-LM-0: language model' },
+  { href: '/netsilcon-nf4x4/', label: 'NetSilcon-NF4x4: neuron fabric' },
+  { href: '/netsilcon-lgn/', label: 'NetSilcon-6x4-LGNs: logic gates' },
   { href: '/neural-network-on-fpga/', label: 'Neural network on FPGA: guide' },
   { href: '/fpga-ai-accelerator/', label: 'FPGA AI accelerator' },
   { href: '/verilog-neural-network/', label: 'Neural network in Verilog' },
@@ -42,7 +47,7 @@ const ld: Record<string, unknown>[] = [
   ...(crumbs && crumbs.length ? [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ name: 'Home', path: '/' }, ...crumbs].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: abs(c.path) })) }] : []),
   ...jsonld.map((j) => ({ '@context': 'https://schema.org', ...j })),
 ];
-const current = (href: string) => (href === '/' ? path === '/' : path.startsWith(href.replace(/\/$/, ''))) ? 'page' : undefined;
+const current = (href: string) => (href === '/' ? path === '/' : (path.endsWith('/') ? path : path + '/').startsWith(href)) ? 'page' : undefined;
 ---
 <!doctype html>
 <html lang="en">
@@ -125,12 +130,17 @@ const current = (href: string) => (href === '/' ? path === '/' : path.startsWith
           <li><a href={u('/netsilcon-6x4/')}>NetSilcon-6x4</a></li>
           <li><a href={u('/netsilcon-64x6/')}>NetSilcon-64x6</a></li>
           <li><a href={u('/lab/')}>Lab: new engines</a></li>
+          <li><a href={u('/netsilcon-6x4-8io/')}>NetSilcon-6x4-8IO</a></li>
+          <li><a href={u('/netsilcon-lm-0/')}>NetSilcon-LM-0</a></li>
+          <li><a href={u('/netsilcon-nf4x4/')}>NetSilcon-NF4x4</a></li>
+          <li><a href={u('/netsilcon-lgn/')}>NetSilcon-6x4-LGNs</a></li>
           <li><a href={u('/benchmarks/')}>Benchmarks</a></li>
           <li><a href={u('/applications/')}>Applications</a></li>
           <li><a href={u('/roadmap/')}>Roadmap</a></li>
         </ul></div>
         <div><h2>Build</h2><ul>
           <li><a href={u('/ai-on-fpga/')}>AI on FPGA</a></li>
+          <li><a href={u('/language-model-on-fpga/')}>Language model on FPGA</a></li>
           <li><a href={u('/neural-network-on-fpga/')}>Neural network on FPGA</a></li>
           <li><a href={u('/fpga-ai-accelerator/')}>FPGA AI accelerator</a></li>
           <li><a href={u('/verilog-neural-network/')}>Neural network in Verilog</a></li>

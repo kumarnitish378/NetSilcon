@@ -13,7 +13,7 @@ const faq = [
   { q: 'Do I need to rebuild the FPGA for a new AI model?', a: 'Not with NetSilcon. The network shape is fixed in the bitstream, but the numbers (weights, biases, shifts) are a file you upload over USB. A CRC check guards each upload; a damaged file is refused and the running model keeps working.' },
   { q: 'Which FPGA board is good for learning AI on FPGA?', a: 'A low-cost board is enough to start. NetSilcon uses the Sipeed Tang Nano 20K with a Gowin GW2AR-18 FPGA: the 22,928-parameter engine uses 35 % of its logic, 32 of its 46 block RAMs and 16 of its 24 DSP blocks. The free Gowin EDA Education edition builds the design.' },
   { q: 'Does AI on an FPGA use less power than a GPU?', a: 'Far less total power. Gowin EDA estimates about 0.26 W for the whole FPGA running NetSilcon-64x6 (a software estimate, not yet measured), while GPUs draw from several watts at the edge to hundreds of watts on a desktop. For a fair comparison of a small network, the real competitor is a microcontroller, and that measurement is still to be done.' },
-  { q: 'Can an FPGA run ChatGPT or a large language model?', a: 'Not a small FPGA like this one. Language models have billions of parameters and need large memory bandwidth. AI on a small FPGA is for compact networks next to a sensor: fault detection, monitoring, control and quick yes-or-no decisions.' },
+  { q: 'Can an FPGA run ChatGPT or a large language model?', a: 'Not a small FPGA like this one. Language models have billions of parameters and need large memory bandwidth. AI on a small FPGA is for compact networks next to a sensor: fault detection, monitoring, control and quick yes-or-no decisions. A tiny domain language model does fit: NetSilcon-LM-0 has 27,834 parameters and writes answers about one pump on a Tang Nano 20K.' },
 ];
 ---
 <Guide
@@ -26,7 +26,7 @@ const faq = [
   about={['AI on FPGA', 'Neural network on FPGA', 'Edge AI', 'FPGA AI accelerator', 'int8 quantization']}
   toc={[{ id: 'what', label: 'What it means' }, { id: 'why', label: 'Why an FPGA' }, { id: 'fits', label: 'What fits' }, { id: 'how', label: 'How NetSilcon does it' }, { id: 'train', label: 'Train your own' }, { id: 'numbers', label: 'Measured numbers' }, { id: 'start', label: 'Get started' }]}
   faq={faq}
-  related={[{ href: '/docs/complete-guide/', label: 'Complete guide: clone, train, test, run' }, { href: '/neural-network-on-fpga/', label: 'Neural network on FPGA: how it works' }, { href: '/fpga-ai-accelerator/', label: 'FPGA AI accelerator: architectures and trade-offs' }, { href: '/tinyml-fpga/', label: 'TinyML on FPGA vs microcontroller' }]}
+  related={[{ href: '/language-model-on-fpga/', label: 'Language model on FPGA: a tiny LM on the board' }, { href: '/netsilcon-nf4x4/', label: 'NetSilcon-NF4x4: a rewirable neuron fabric' }, { href: '/docs/complete-guide/', label: 'Complete guide: clone, train, test, run' }, { href: '/neural-network-on-fpga/', label: 'Neural network on FPGA: how it works' }, { href: '/fpga-ai-accelerator/', label: 'FPGA AI accelerator: architectures and trade-offs' }, { href: '/tinyml-fpga/', label: 'TinyML on FPGA vs microcontroller' }]}
 >
   <section class="sec" aria-labelledby="what">
     <SecHead no="§1" title="What AI on FPGA means." id="what" />

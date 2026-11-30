@@ -1,0 +1,117 @@
+---
+import Guide from '../layouts/Guide.astro';
+import SecHead from '../components/SecHead.astro';
+import Tag from '../components/Tag.astro';
+import { SITE } from '../config';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const u = (p: string) => `${base}${p}`;
+const gh = `${SITE.githubUrl}/tree/netsilcon-lm-0/NetSilcon-Models/NetSilcon-LM-0/`;
+const faq = [
+  { q: 'Can you run a language model on an FPGA?', a: 'Yes, if the model is sized for the chip. NetSilcon-LM-0 is a 27,834-parameter character-level language model that runs entirely on a Sipeed Tang Nano 20K (Gowin GW2AR-18). The FPGA reads a question from its serial port and writes the answer by itself, one character per step, bit-exact with the Python model.' },
+  { q: 'Can an FPGA run an LLM like ChatGPT or Llama?', a: 'Not a small FPGA. A model with billions of parameters needs gigabytes of fast memory, and a Tang Nano 20K has about 100 KB of block RAM. Large FPGAs with HBM or DDR memory can run LLMs, mostly limited by memory bandwidth. A small FPGA is for small, domain-specific language models that fit in on-chip memory.' },
+  { q: 'What is a tiny language model good for?', a: 'For a device that should answer questions about itself in words: a pump that says its pressure, a machine that explains its fault, a sensor that answers "is everything ok?". Such a model only has to know one small world, so tens of thousands of parameters can be enough instead of billions.' },
+  { q: 'Why character-level instead of tokens?', a: 'A character-level model needs no tokenizer and only a 42-symbol output layer, so the whole pipeline (input, context, output) is simple hardware. The cost is that it must take more steps per answer: one per character. On the FPGA a step takes 510 clock cycles, about 18.9 µs at 27 MHz.' },
+  { q: 'How do you make a language model work in int8 on an FPGA?', a: 'Train it normally, then fine-tune it with quantization-aware training whose forward pass uses the exact integer maths of the chip. For NetSilcon-LM-0 that lifted correct answers on trained wordings from 65.4 % (plain int8 conversion) to 96.2 %, close to the float model.' },
+  { q: 'How fast is a language model on a small FPGA?', a: 'NetSilcon-LM-0 computes about 52,900 characters per second at 27 MHz (computed from the 510-clock step). On the board the 115200-baud USB serial link is the limit: a full answer takes about 15 ms.' },
+];
+---
+<Guide
+  path="/language-model-on-fpga/"
+  title="Language model on FPGA: a tiny LM that runs on a low-cost board."
+  fullTitle="Language model on FPGA: run a tiny LLM-style model on a Tang Nano 20K (open source) · NetSilcon"
+  description="How to run a language model on an FPGA: what fits on a small chip, how a character-level model generates text in hardware, int8 quantization-aware training, and measured board results."
+  lede="Large language models need data-centre hardware. A small language model that knows one device does not. This guide explains what kind of language model fits on a low-cost FPGA, how text generation works in hardware, how to train it for integer maths, and what NetSilcon-LM-0 measured on a Tang Nano 20K."
+  updated="2026-11-30"
+  about={['Language model on FPGA', 'LLM on FPGA', 'Tiny language model', 'Edge AI', 'Quantization-aware training']}
+  toc={[{ id: 'llm', label: 'LLMs vs tiny LMs' }, { id: 'fits', label: 'What fits' }, { id: 'gen', label: 'Generation in hardware' }, { id: 'int8', label: 'Training for int8' }, { id: 'numbers', label: 'Measured numbers' }, { id: 'limits', label: 'Limits' }, { id: 'start', label: 'Get started' }]}
+  faq={faq}
+  related={[{ href: '/netsilcon-lm-0/', label: 'NetSilcon-LM-0: the language model engine' }, { href: '/ai-on-fpga/', label: 'AI on FPGA: step-by-step guide' }, { href: '/fpga-ai-accelerator/', label: 'FPGA AI accelerator: architectures and trade-offs' }, { href: '/lab/', label: 'Lab: all experimental engines' }]}
+>
+  <section class="sec" aria-labelledby="llm">
+    <SecHead no="§1" title="Large language models and tiny ones." id="llm" />
+    <div class="prose guide-prose">
+      <p>A <b>large language model</b> such as GPT or Llama has billions of parameters and can talk about almost anything. Running one on an FPGA is possible on big data-centre boards with external memory, and the limit there is how fast the weights can be read from memory.</p>
+      <p>A <b>tiny language model</b> works the other way round. It is trained on one small world, for example the questions and answers of one machine, and needs only tens of thousands of parameters. That fits inside the FPGA's own block RAM, so there is no memory bottleneck and no PC in the loop. Think of a shop assistant who knows only the shop's own products: a small brain is enough, because the questions are always about the same things.</p>
+    </div>
+    <div class="tbl-wrap guide-tbl">
+      <table class="stack">
+        <thead><tr><th></th><th>Large language model</th><th>NetSilcon-LM-0</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" data-l="">Parameters</th><td data-l="LLM">billions</td><td data-l="LM-0">27,834 <Tag b="M" /></td></tr>
+          <tr><th scope="row" data-l="">Knows</th><td data-l="LLM">almost everything</td><td data-l="LM-0">one pump controller</td></tr>
+          <tr><th scope="row" data-l="">Hardware</th><td data-l="LLM">GPUs or large FPGAs with gigabytes of memory</td><td data-l="LM-0">a low-cost Tang Nano 20K, weights in on-chip block RAM</td></tr>
+          <tr><th scope="row" data-l="">Unit of text</th><td data-l="LLM">tokens (word pieces)</td><td data-l="LM-0">characters, 42 symbols</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="fits">
+    <SecHead no="§2" title="What fits on a small FPGA?" id="fits">The budget is set by on-chip memory: the GW2AR-18 has 46 block RAMs of 18 kbit, about 100 KB in total.</SecHead>
+    <div class="prose guide-prose">
+      <p>With int8 weights, one parameter is one byte. NetSilcon-LM-0 has 27,264 int8 weights, and the whole design uses 17 of the 46 block RAMs <Tag b="M" />, which leaves room for a model a few times larger on the same board. Its shape: the last 32 characters, each turned into an 8-number embedding (256 inputs), then three hidden layers of 64 neurons and 42 output scores, one per symbol <Tag b="M" />.</p>
+      <p>The compute is the verified NetSilcon-64x6 datapath: 64 multiply-accumulate lanes working in the same clock cycle. A language model is just another neural network to that hardware; what changes is that its output is fed back as its next input.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="gen">
+    <SecHead no="§3" title="How text generation works in hardware." id="gen" />
+    <div class="cols cols-3">
+      <div><span class="step-no">1 · context</span><h3>A shift register of characters</h3><p class="mut">The last 32 characters sit in a shift register on the chip. Each new character pushes the oldest one out.</p></div>
+      <div><span class="step-no">2 · network</span><h3>Scores for every symbol</h3><p class="mut">The network turns the context into 42 scores. The hardware picks the highest (greedy argmax). One step takes 510 clock cycles <Tag b="M" />.</p></div>
+      <div><span class="step-no">3 · feedback</span><h3>Write it, then feed it back</h3><p class="mut">The chosen character is sent out over the serial port and shifted into the context, and the next step starts, until the answer ends with a newline.</p></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="int8">
+    <SecHead no="§4" title="Training a language model for int8." id="int8">The chip computes with int8 weights, int16 biases and bit shifts. A model that was only trained in floating point loses a lot when converted.</SecHead>
+    <div class="tbl-wrap guide-tbl">
+      <table class="stack">
+        <thead><tr><th>Model version</th><th class="r">Correct, trained wordings</th><th class="r">Correct, new wordings</th></tr></thead>
+        <tbody>
+          <tr><td data-l="Version">v1, first corpus</td><td data-l="Trained" class="num r">24.6 %</td><td data-l="New" class="num r">11.5 %</td></tr>
+          <tr><td data-l="Version">v2, float</td><td data-l="Trained" class="num r">100 %</td><td data-l="New" class="num r">58.8 %</td></tr>
+          <tr><td data-l="Version">v2, plain int8 conversion</td><td data-l="Trained" class="num r">65.4 %</td><td data-l="New" class="num r">35.4 %</td></tr>
+          <tr class="us"><td data-l="Version"><b>v2, quantization-aware (on the chip)</b></td><td data-l="Trained" class="num r"><b>96.2 %</b></td><td data-l="New" class="num r"><b>53.1 %</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">All <Tag b="M" />. Quantization-aware training runs the forward pass with the chip's exact integer maths, so the numbers the FPGA runs are the numbers that were trained. A better corpus (142 ways of asking, 13 topics) made the biggest difference between v1 and v2.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="numbers">
+    <SecHead no="§5" title="Measured on a Tang Nano 20K." id="numbers">Board run of 30 November 2026, Gowin EDA V1.9.11.03 build.</SecHead>
+    <div class="tbl-wrap guide-tbl">
+      <table class="stack">
+        <tbody>
+          <tr><th scope="row">Board answers identical to Python</th><td>14 / 14, character for character <Tag b="M" /></td></tr>
+          <tr><th scope="row">Clocks per character</th><td>510 = 18.9 µs at 27 MHz <Tag b="M" /></td></tr>
+          <tr><th scope="row">Characters per second</th><td>about 52,900 at 27 MHz, computed <Tag b="E" /></td></tr>
+          <tr><th scope="row">Answer time over USB</th><td>about 15 ms, set by the 115200-baud link <Tag b="M" /></td></tr>
+          <tr><th scope="row">FPGA resources</th><td>32 % logic, 17 / 46 block RAM, 16 / 24 DSP, Fmax 63.05 MHz <Tag b="M" /></td></tr>
+          <tr><th scope="row">Power</th><td>not measured yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="limits">
+    <SecHead no="§6" title="Honest limits." id="limits" />
+    <div class="prose guide-prose">
+      <ul>
+        <li>It knows one pump, not the world, and the corpus is synthetic.</li>
+        <li>On wordings it never saw, only about half the answers are right, and in a long conversation it can drift to another topic.</li>
+        <li>It has no sensor inputs yet, so the numbers it says come from the model, not from a real pump.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="start">
+    <SecHead no="§7" title="Get started." id="start" />
+    <div class="prose guide-prose">
+      <p>Chat with the same integer model in the browser: the <a href={u('/playground/#lm0')}>playground</a> runs the chip's maths and gives the chip's answers. The engine page has the specifications and board photos: <a href={u('/netsilcon-lm-0/')}>NetSilcon-LM-0</a>. Code, training and logs are open source on the <a href={gh} rel="noopener">netsilcon-lm-0 branch</a>.</p>
+    </div>
+<pre><code>git clone -b netsilcon-lm-0 https://github.com/kumarnitish378/NetSilcon-FPGA.git
+cd NetSilcon-FPGA/NetSilcon-Models/NetSilcon-LM-0</code></pre>
+  </section>
+</Guide>

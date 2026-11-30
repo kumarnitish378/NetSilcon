@@ -1,0 +1,180 @@
+---
+import Engine from '../layouts/Engine.astro';
+import SecHead from '../components/SecHead.astro';
+import BoardPhotos from '../components/BoardPhotos.astro';
+import Tag from '../components/Tag.astro';
+import { SITE } from '../config';
+import type { Basis } from '../data/facts';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const u = (p: string) => `${base}${p}`;
+const BR = 'netsilcon-lm-0', DIR = 'NetSilcon-Models/NetSilcon-LM-0/';
+const gh = (p = '') => `${SITE.githubUrl}/tree/${BR}/${DIR}${p}`;
+const ghf = (p: string) => `${SITE.githubUrl}/blob/${BR}/${DIR}${p}`;
+const M = 'M' as Basis, E = 'E' as Basis;
+
+const specs: { title: string; rows: [string, string, Basis][] }[] = [
+  { title: 'Language model', rows: [
+    ['Type', 'character-level, autoregressive (writes one character per step)', M],
+    ['Alphabet', '42 symbols: newline, space, : , . ?, a–z, 0–9', M],
+    ['Context', 'the last 32 characters, held in a shift register on the chip', M],
+    ['Network', '32 × 8 embedding = 256 → 64 → 64 → 64 → 42 logits, ReLU, greedy argmax', M],
+    ['Parameters', '27,834: 336 embedding + 27,264 int8 weights + 234 int16 biases', M],
+  ] },
+  { title: 'Hardware', rows: [
+    ['Datapath', 'the verified NetSilcon-64x6 engine: 64 MAC lanes, weights in block RAM, one shared requantizer', M],
+    ['Per character', '510 clocks (measured in simulation) = 18.9 µs at 27 MHz', M],
+    ['Throughput', 'about 52,900 characters per second at 27 MHz (computed from the clock count)', E],
+    ['Gowin EDA', '32 % logic, 17 / 46 block RAM, 16 / 24 DSP, Fmax 63.05 MHz (27 MHz needed)', M],
+  ] },
+  { title: 'Training', rows: [
+    ['Corpus', '2.9 million characters of synthetic pump-controller dialogue, 13 topics, 142 ways of asking', M],
+    ['Method', 'numpy training, then quantization-aware fine-tuning with the exact integer maths', M],
+    ['Next-character accuracy', '91.22 % int8 on test text (float 91.96 %)', M],
+    ['Model file', 'pump.json, CRC-32 8A7B9204, built into the bitstream', M],
+  ] },
+  { title: 'On the board', rows: [
+    ['Test conversation', '14 / 14 answers identical to the Python int8 model, character for character', M],
+    ['Answer time', 'about 15 ms per answer over USB serial (the 115200-baud link is the limit)', M],
+    ['PC needed?', 'no: the FPGA reads the question and writes the answer by itself', M],
+    ['Power', 'not measured yet', E],
+  ] },
+];
+
+const faq = [
+  { q: 'Can a language model run on a small FPGA?', a: 'Yes, if the model is small and made for one job. NetSilcon-LM-0 is a 27,834-parameter character-level language model that runs entirely on a Sipeed Tang Nano 20K (Gowin GW2AR-18). The FPGA reads the question from the serial port and writes the answer itself, one character at a time, with no PC in the loop.' },
+  { q: 'Is NetSilcon-LM-0 an LLM?', a: 'No. Large language models have billions of parameters and talk about anything. LM-0 has 27,834 parameters and knows one small world: a pump controller (status, pressure, flow, tank level, temperature, faults, schedule). It is a step towards devices that can answer questions about themselves, not a general chatbot.' },
+  { q: 'How fast does it write?', a: 'One character every 510 clock cycles, measured in simulation: about 52,900 characters per second at 27 MHz (computed). On the board the 115200-baud serial link is slower than the model, so a full answer takes about 15 ms over USB.' },
+  { q: 'Are the answers on the FPGA the same as in Python?', a: 'Yes, bit for bit. In the board test all 14 answers were identical to the Python int8 model, character for character. In simulation the chip also matched all 42 output scores on 802 test contexts. The browser playground runs the same integer maths, so it gives the same answers as the chip.' },
+  { q: 'How good are the answers?', a: 'On questions worded like the training data, 96.2 % of answers are correct for the topic; on 27 wordings it never saw, 53.1 %. In a long conversation it can drift to the wrong topic, and it has no sensor inputs yet, so the numbers it says are made up by the model.' },
+  { q: 'How was it trained to work in int8?', a: 'First in floating point with numpy, then with quantization-aware training: the forward pass uses the exact integer maths of the chip (int8 weights, rounding, clipping, shifts), so the numbers the FPGA runs are the ones that were trained. That lifted correct answers from 65.4 % (plain int8 conversion) to 96.2 %.' },
+];
+const chat = [
+  ['q', 'hello.'], ['a', 'ok, starting the pump.'], ['q', 'is the pump running?'], ['a', 'no, the pump is stopped.'],
+  ['q', 'what is the pressure?'], ['a', 'it is 1 bar now.'], ['q', 'flow rate?'], ['a', 'flow: 10 litres per minute.'],
+  ['q', 'how full is the tank?'], ['a', 'tank level: 6 percent.'],
+];
+---
+<Engine
+  path="/netsilcon-lm-0/" name="NetSilcon-LM-0" crumb="Lab · NetSilcon-LM-0"
+  fullTitle="NetSilcon-LM-0: a tiny language model running on an FPGA (Tang Nano 20K)"
+  description="A 27,834-parameter character-level language model that runs entirely on a Tang Nano 20K FPGA, bit-exact with Python. 510 clocks per character. Open source."
+  docline="NetSilcon-LM-0 · FPGA reference · 30 Nov 2026"
+  lede="A language model inside a low-cost FPGA board. Type a question into a serial terminal and the FPGA writes the answer by itself, one character per step, from its own int8 weights in block RAM. 27,834 parameters that know one machine well, instead of billions that know everything."
+  codeUrl={gh()} codeDesc="Open-source character-level language model on FPGA: 27,834 int8 parameters, 32-character context, generated on-chip by the NetSilcon-64x6 datapath on the Sipeed Tang Nano 20K, bit-exact with Python."
+  keywords={['language model on FPGA', 'LLM on FPGA', 'tiny language model', 'on-device language model', 'char-level language model', 'Tang Nano 20K', 'edge AI', 'int8 quantization-aware training']}
+  buttons={[{ href: u('/playground/#lm0'), label: 'Chat with it in the playground', pri: true }, { href: gh(), label: 'Code and logs on GitHub', ext: true }, { href: u('/language-model-on-fpga/'), label: 'Guide: language model on FPGA' }]}
+  status={[{ label: 'FPGA reference', state: 'Available', note: 'Runs on the Sipeed Tang Nano 20K, Gowin EDA build, 30 Nov 2026.' }, { label: 'Model', state: 'v2', note: 'Pump-controller dialogue, quantization-aware training, CRC-32 8A7B9204.' }]}
+  proof={[{ value: 27834, unit: '', label: 'parameters, all on the FPGA (int8 + int16)', basis: M, sep: true }, { value: 510, unit: 'clk', label: 'per generated character · 18.9 µs at 27 MHz', basis: M }, { value: 14, unit: '/14', label: 'board answers identical to Python, char for char', basis: M }, { value: 96, unit: '%', label: 'correct answers on trained wordings (96.2 %)', basis: M }]}
+  faq={faq} faqNo="§9 FAQ"
+  usecase="Have a device that should answer questions about itself?"
+>
+  <section class="sec" aria-labelledby="demo">
+    <SecHead no="§1 What it does" title="A question in, an answer out, no PC in between." id="demo">The board receives characters over USB serial. When it sees the end of a question, it keeps choosing the most likely next character and feeding it back into its own context until the answer ends with a newline.</SecHead>
+    <div class="cols cols-2">
+      <div class="chat" role="log" aria-label="Board conversation">{chat.map(([w, t]) => <div class={w}>{w}: {t}</div>)}</div>
+      <div class="prose">
+        <p>The start of the board test on 30 November 2026, exactly as the Tang Nano 20K wrote it, and identical to the Python model. The first answer is wrong for the question: "hello." got a pump command. That is the model, not the hardware, and it is why answer quality is measured separately below.</p>
+        <p>LM-0 is a <b>domain language model</b>: it was trained only on dialogues about one pump. That is the point of the experiment: a device-sized model can be small enough for a low-cost FPGA and still talk about its own world.</p>
+        <p class="small">LM-0 has no sensor inputs yet: the numbers it says (1 bar, 6 percent) come from the model, not from a real pump.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="how">
+    <SecHead no="§2 How it computes" title="One character per step, on the 64-lane engine." id="how">The 32 most recent characters become 256 numbers through an embedding ROM. The NetSilcon-64x6 datapath runs four layers on them; a running argmax picks the next character, which is shifted back into the context.</SecHead>
+    <figure class="fig">
+      <svg class="dg" viewBox="0 0 760 290" role="img" aria-labelledby="lm-t lm-d">
+        <title id="lm-t">NetSilcon-LM-0 generation loop</title>
+        <desc id="lm-d">A 32-character context register feeds an embedding ROM that gives 8 values per character, 256 inputs in total. 64 multiply-accumulate lanes compute layers of 64, 64, 64 and 42 neurons. A running argmax picks the next character, which is sent to the UART and shifted back into the context.</desc>
+        <rect x="10" y="40" width="150" height="70" class="box" /><text x="85" y="68" class="t c">context</text><text x="85" y="88" class="s c">last 32 characters</text>
+        <line x1="160" y1="75" x2="200" y2="75" class="wire acc" />
+        <rect x="200" y="40" width="120" height="70" class="box" /><text x="260" y="68" class="t c">embedding</text><text x="260" y="88" class="s c">8 values / char</text>
+        <line x1="320" y1="75" x2="360" y2="75" class="wire acc" />
+        <rect x="360" y="20" width="200" height="110" class="box acc" /><text x="460" y="50" class="t c">64 MAC lanes</text>
+        <text x="460" y="72" class="s c">256 → 64 → 64 → 64 → 42</text><text x="460" y="92" class="s c">weights in block RAM</text><text x="460" y="112" class="s c">1 shared requantizer</text>
+        <line x1="560" y1="75" x2="600" y2="75" class="wire acc" />
+        <rect x="600" y="40" width="150" height="70" class="fill" /><text x="675" y="68" class="t c">argmax</text><text x="675" y="88" class="s c">next character</text>
+        <path d="M675 110 V190 H85 V110" class="loop" />
+        <text x="380" y="210" class="s c">the chosen character is shifted into the context: the chip writes text by itself</text>
+        <line x1="750" y1="75" x2="750" y2="75" class="wire" />
+        <text x="675" y="140" class="s c">→ UART out</text>
+        <text x="380" y="250" class="s c">510 clocks per character · 27,834 parameters · int8 weights, int16 biases, one shift per layer</text>
+      </svg>
+      <figcaption><span>Fig. 1 · Generation loop on the FPGA</span><span>autoregressive, greedy</span></figcaption>
+    </figure>
+  </section>
+
+  <section class="sec" aria-labelledby="specs">
+    <SecHead no="§3 Specifications" title="Key specifications." id="specs">From the simulation logs, the Gowin EDA build report and the board test.</SecHead>
+    <div class="specs">
+      {specs.map((g) => (
+        <div class="tbl-wrap"><table><caption>{g.title}</caption><tbody>
+          {g.rows.map((r) => <tr><th scope="row">{r[0]}</th><td>{r[1]}</td><td class="b"><Tag b={r[2]} /></td></tr>)}
+        </tbody></table></div>
+      ))}
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="quality">
+    <SecHead no="§4 Answer quality" title="More data and integer-aware training." id="quality">An answer grader asks 260 questions per set, each from a blank context like a freshly programmed board, and counts an answer as right only if it is a valid sentence for the question's topic.</SecHead>
+    <div class="tbl-wrap">
+      <table class="stack">
+        <thead><tr><th>Model</th><th class="r">Trained wordings</th><th class="r">New wordings (held out)</th></tr></thead>
+        <tbody>
+          <tr><td data-l="Model">v1: 605k characters, few wordings</td><td data-l="Trained" class="num r">24.6 %</td><td data-l="New" class="num r">11.5 %</td></tr>
+          <tr><td data-l="Model">v2 float (not what the chip runs)</td><td data-l="Trained" class="num r">100 %</td><td data-l="New" class="num r">58.8 %</td></tr>
+          <tr><td data-l="Model">v2 int8, plain conversion</td><td data-l="Trained" class="num r">65.4 %</td><td data-l="New" class="num r">35.4 %</td></tr>
+          <tr class="us"><td data-l="Model"><b>v2 int8 with quantization-aware training (on the FPGA)</b></td><td data-l="Trained" class="num r"><b>96.2 %</b></td><td data-l="New" class="num r"><b>53.1 %</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">All <Tag b="M" />, from <a href={ghf('results/v1_vs_v2.md')} rel="noopener">results/v1_vs_v2.md</a>. Plain int8 conversion lost a third of the answers; training with the chip's exact integer maths brought them back.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="verify">
+    <SecHead no="§5 Verification" title="Bit-exact from Python to the board." id="verify" />
+    <div class="tbl-wrap">
+      <table class="stack">
+        <thead><tr><th>Check</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td data-l="Check">Engine vs Python int8, all 42 logits and the argmax</td><td data-l="Result">802 / 802 contexts, 0 mismatches (simulation) <Tag b="M" /></td></tr>
+          <tr><td data-l="Check">Full conversation generated on the chip</td><td data-l="Result">392 / 392 characters identical (simulation) <Tag b="M" /></td></tr>
+          <tr><td data-l="Check">Deliberate bugs (rounding, ReLU, ties, embedding, context order …)</td><td data-l="Result">8 / 8 caught by the tests <Tag b="M" /></td></tr>
+          <tr><td data-l="Check">Board test, 14 questions in one conversation</td><td data-l="Result"><b>14 / 14 answers identical</b> to Python <Tag b="M" /></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Board log: <a href={gh('results/logs/')} rel="noopener">results/logs/hw_chat_20261130_000901.log</a> · Gowin reports: <a href={gh('docs/gowin_reports/')} rel="noopener">docs/gowin_reports/</a></p>
+  </section>
+
+  <section class="sec" aria-labelledby="board">
+    <SecHead no="§6 The board" title="Room to spare on the FPGA." id="board">About two thirds of the logic and more than half of the block RAM are still free on the GW2AR-18.</SecHead>
+    <BoardPhotos which={['board_usb_leds', 'board_closeup_chips']} caption="NetSilcon-LM-0 runs on this board: Sipeed Tang Nano 20K, Gowin GW2AR-18 FPGA" />
+  </section>
+
+  <section class="sec" aria-labelledby="try">
+    <SecHead no="§7 Try it" title="Chat with it, then run it on your board." id="try">The <a href={u('/playground/#lm0')}>playground</a> runs the same int8 model in your browser. For the board, use the branch <code>{BR}</code>.</SecHead>
+<pre><code>git clone -b {BR} https://github.com/kumarnitish378/NetSilcon-FPGA.git
+cd NetSilcon-FPGA/NetSilcon-Models/NetSilcon-LM-0
+python3 python/model/grade.py                      # answer grader, trained and new wordings
+python3 python/model/make_gen.py                   # RAM contents + golden vectors for the FPGA
+python python/host/lm_chat.py --port COM7 --test   # 14 questions on the board, PASS/FAIL</code></pre>
+  </section>
+
+  <section class="sec" aria-labelledby="limits">
+    <SecHead no="§8 Limits" title="What it does not do yet." id="limits" />
+    <ul class="lim prose">
+      <li>It knows one pump. New topics need new training data, and 27,834 parameters are not enough for open conversation.</li>
+      <li>Half of the questions worded in a new way get a wrong answer (53.1 % correct), and long conversations can drift to the wrong topic.</li>
+      <li>No sensor inputs yet: the values it says are invented by the model.</li>
+      <li>Power has not been measured on the board.</li>
+    </ul>
+  </section>
+</Engine>
+<style>
+  .chat { margin: 0; background: #0f1418; color: #d8e0e6; padding: 16px 18px; font: 15px/1.7 var(--mono); white-space: pre-wrap; border: 1px solid var(--ink); }
+  .chat :global(.q) { color: #8fb3c9; }
+  .chat :global(.a) { color: #f1f5f8; }
+  .lim { margin: 0; padding-left: 1.2em; }
+  .lim li { padding: 5px 0; }
+</style>

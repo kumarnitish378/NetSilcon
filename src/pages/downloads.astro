@@ -22,6 +22,12 @@ const repoParts = [
   { p: 'NetSilcon-Models/NetSilcon-64x6/results/', d: 'results/: the raw hardware logs behind every measured number, and the result summaries.' },
   { p: 'Agent/', d: 'Plain-text project summary and a setup prompt for AI coding agents.' },
 ];
+const labParts = [
+  { b: 'netsilcon-6x4-8io', f: 'NetSilcon-6x4-8IO', page: '/netsilcon-6x4-8io/', d: '8 → 6×4 → 8 engine, 273-byte model, 26 clocks, Gowin reports and board logs.' },
+  { b: 'netsilcon-lm-0', f: 'NetSilcon-LM-0', page: '/netsilcon-lm-0/', d: '27,834-parameter character-level language model, training, board chat logs.' },
+  { b: 'netsilcon-fabric-4x4', f: 'NetSilcon-NF4x4', page: '/netsilcon-nf4x4/', d: 'Rewirable neuron fabric, network compiler, 8 test networks, board logs.' },
+  { b: 'netsilcon-6x4-lgns', f: 'NetSilcon-6x4-LGNs', page: '/netsilcon-lgn/', d: 'Logic gate network training, Verilog export, simulation results.' },
+];
 ---
 <Base title="Downloads and repositories" description="Download the NetSilcon datasheet and videos, and get the open-source Verilog, Python tools, trained models and hardware logs for the FPGA neural network engines." crumbs={[{ name: 'Downloads', path: '/downloads/' }]}>
   <div class="wrap">
@@ -48,6 +54,13 @@ const repoParts = [
         <table class="stack">
           <thead><tr><th>Folder</th><th>Contents</th></tr></thead>
           <tbody>{repoParts.map((r) => <tr><td data-l="Folder" class="num nw"><a href={repoTree(r.p)} rel="noopener">{r.p.replace('NetSilcon-Models/', '')}</a></td><td data-l="Contents">{r.d}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <h3 style="margin-top:28px">Lab engines (separate branches)</h3>
+      <div class="tbl-wrap">
+        <table class="stack">
+          <thead><tr><th>Branch</th><th>Contents</th><th>Page</th></tr></thead>
+          <tbody>{labParts.map((r) => <tr><td data-l="Branch" class="num nw"><a href={`${SITE.githubUrl}/tree/${r.b}/NetSilcon-Models/${r.f}/`} rel="noopener">{r.b}</a></td><td data-l="Contents">{r.d}</td><td data-l="Page"><a href={u(r.page)}>{r.f}</a></td></tr>)}</tbody>
         </table>
       </div>
       <p class="small" style="margin-top:12px"><a href={repo('LICENSE')} rel="noopener">LICENSE</a> · Apache-2.0 · Copyright 2026 Nitish Kumar Sharma</p>
