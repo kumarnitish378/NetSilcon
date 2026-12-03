@@ -80,10 +80,10 @@ const engines = [
       ['Waypoint driving', '22-node equation finished all 220 unseen test missions; cross-track 0.516 m, expert 0.462 m, 64x6 network (22,928 parameters) 0.463 m', 'M'],
       ['LiDAR obstacle avoidance', '39-node equation: 6 / 80 crashes and 33.0 m per drive, against 0 / 80 and 46.9 m for the 64x6 network', 'M'],
       ['Verilog', 'both equations 21,000 / 21,000 vectors bit-exact in Icarus; mutation tests 6 / 6 and 5 / 5 caught', 'M'],
-      ['On the Tang Nano 20K', 'drive equation: 3,000 vectors and 4,319 rover-driving decisions, 0 mismatches; 33 % logic, 24 / 24 DSP, no block RAM', 'M'],
+      ['On the Tang Nano 20K', 'both equations on one board (constants of at most 2 powers of two): 37 % logic, no block RAM; 6,000 vectors and 9,082 driving decisions, 0 mismatches', 'M'],
     ],
     limits: [
-      'Only the drive equation fits on the chip; the LiDAR equation would need 174 % of the logic together with it.',
+      'With full-length constants the two equations needed 174 % of the logic; the short-constant drive equation steers 57 % more actively than its teacher.',
       'Good for a compact control law; clearly worse than the network for picking the best of many directions.',
     ],
   },
