@@ -75,7 +75,7 @@ td.num,th{font-family:var(--fm)}
   </div>
 </div>
 <div class="note"><p><b>What is the equation?</b> An operator network learns which maths operation every node is (add, multiply, min or max), which two signals feed it and four constants. After training it is frozen into a program of 22 lines plus two output sums: about 100 constants instead of a 22,928-number weight matrix. In hardware it is a fixed datapath (11 multipliers, no weight memory).</p>
-<p><b>Test results</b> (Python simulation, 220 missions the models never saw): all three drivers finished every mission in 5 of the 6 test sets; the 64x6 network missed 1 of 50 at 300 kg. Mean cross-track error on 50 random missions: expert 0.462 m, equation 0.516 m, 64x6 network 0.463 m. The equation's Verilog matched Python on 21,000 vectors in Icarus Verilog. It has not run on the FPGA board yet.</p>
+<p><b>Test results</b> (Python simulation, 220 missions the models never saw): all three drivers finished every mission in 5 of the 6 test sets; the 64x6 network missed 1 of 50 at 300 kg. Mean cross-track error on 50 random missions: expert 0.462 m, equation 0.516 m, 64x6 network 0.463 m. The equation's Verilog matched Python on 21,000 vectors in Icarus Verilog, and on the Tang Nano 20K it matched Python on 3,000 vectors and 4,319 driving decisions.</p>
 <p><b>This page</b> is a JavaScript copy of the simulation. The two learned drivers use bit-exact integer maths (checked against the golden vectors above); the rover physics and missions are a re-implementation, so single runs differ from the Python ones.</p></div>
 <script>
 {

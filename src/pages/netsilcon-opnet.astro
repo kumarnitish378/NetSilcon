@@ -41,7 +41,7 @@ const faq = [
   { q: 'How is this different from a logic gate network?', a: 'A logic gate network learns which 2-input gate each node is and works on bits. An operator network learns which arithmetic operation each node is and works on fixed-point numbers. Both are frozen into Verilog after training, so the circuit is the model and there is no weight memory.' },
   { q: 'Is the learned equation as good as a neural network?', a: 'It depends on the task. For waypoint driving, a compact control law, the 22-node equation finished all 220 unseen test missions with a mean cross-track error of 0.516 m, against 0.462 m for an ArduPilot-Rover-style expert and 0.463 m for a 22,928-parameter network. For LiDAR obstacle avoidance, which means picking the best gap out of 8, a 39-node equation had 6 crashes in 80 drives where the network had none.' },
   { q: 'What does the equation cost in hardware?', a: 'The drive equation becomes a fixed datapath with 11 general multipliers of at most 15 x 15 bits, 59 constant multiplies, 124 adders and 43 comparators, and no weight memory. These counts come from the Verilog generator before synthesis; the Gowin EDA build has not been done yet.' },
-  { q: 'Has it run on the Tang Nano 20K?', a: 'Not yet. Both equations are bit-exact in Icarus Verilog (21,000 vectors each, 0 mismatches) and the board top with the UART was simulated (600 frames, 0 errors). The Gowin build and the board run are the next step.' },
+  { q: 'Has it run on the Tang Nano 20K?', a: 'Yes, the drive equation. On 3 December 2026 it matched Python on 3,000 of 3,000 test vectors and drove the simulated rover through 6 missions from the board: 4,319 decisions, 0 mismatches, every run identical to Python. Gowin EDA used 33 % of the logic, all 24 DSP blocks and no block RAM. The LiDAR equation does not fit beside it: both together would need 174 % of the logic.' },
   { q: 'Can I see the equation drive?', a: 'Yes. The browser simulator on this page runs the equation with the same integer maths as the Verilog and checks it against all 1,000 golden vectors first. You can race it against the expert and the 64x6 network, and change the payload, the slope and the sensor noise.' },
 ];
 ---
@@ -49,14 +49,14 @@ const faq = [
   path="/netsilcon-opnet/" name="NetSilcon-OpNet" crumb="Lab · NetSilcon-OpNet"
   fullTitle="NetSilcon-OpNet: a neural network that learns an equation instead of weights, for FPGA"
   description="Operator networks learn which maths operation each node is (add, multiply, min, max) instead of a weight matrix. A 22-node learned equation drives a simulated rover about as well as a 22,928-parameter network, bit-exact in Verilog, no weight memory."
-  docline="NetSilcon-OpNet · experiment · 3 Dec 2026"
+  docline="NetSilcon-OpNet · on the board · 3 Dec 2026"
   lede="Learn the equation, not the weights. Every node of an operator network learns which maths operation it is, which two signals feed it and four constants. After training it freezes into a short program, readable line by line, and into a fixed Verilog datapath with no weight memory. It is the logic gate network idea, one level up: from bits to numbers."
   codeUrl={gh()} codeDesc="Operator networks (learned equations) for FPGA: each node learns add, multiply, min or max plus its sources and constants, trained in numpy, frozen into a fixed-point Verilog datapath and verified bit-exact in Icarus Verilog for the Tang Nano 20K."
   keywords={['operator network', 'neural network learns equation', 'learned equation FPGA', 'symbolic regression FPGA', 'equation learner network', 'learned control law', 'rover controller FPGA', 'weightless neural network', 'Tang Nano 20K']}
   buttons={[{ href: '#try', label: 'Drive it in your browser', pri: true }, { href: gh(), label: 'Code and results on GitHub', ext: true }]}
-  proofNote="Simulation results from Python and Icarus Verilog. Every number comes from a results file in the repository. Not yet built with Gowin EDA or run on the FPGA."
-  status={[{ label: 'Python and Verilog', state: 'Preview', note: 'Both equations bit-exact in Icarus, mutation tests caught, board top with UART simulated.' }, { label: 'On the board', state: 'Planned', note: 'Gowin EDA build and the Tang Nano 20K run are next.' }]}
-  proof={[{ value: 22, unit: '', label: 'nodes in the drive equation, about 106 constants', basis: M }, { value: 220, unit: '', label: 'unseen test missions, all finished', basis: M }, { value: 22928, unit: '', label: 'parameters in the network it matches', basis: M, sep: true }, { value: 0, unit: '', label: 'weight memory: the constants are wired in', basis: M }]}
+  proofNote="Driving results from Python simulation; the drive equation also ran on the Tang Nano 20K, bit-exact. Every number comes from a results file or log in the repository."
+  status={[{ label: 'Drive equation', state: 'Available', note: '3,000 vectors and 4,319 rover-driving decisions on the Tang Nano 20K, 0 mismatches.' }, { label: 'LiDAR equation', state: 'Preview', note: 'Bit-exact in Icarus; does not fit on the chip beside the drive equation.' }]}
+  proof={[{ value: 22, unit: '', label: 'nodes in the drive equation, about 106 constants', basis: M }, { value: 220, unit: '', label: 'unseen test missions, all finished', basis: M }, { value: 22928, unit: '', label: 'parameters in the network it matches', basis: M, sep: true }, { value: 4319, unit: '', label: 'driving decisions made on the FPGA, 0 mismatches', basis: M, sep: true }]}
   faq={faq} faqNo="§8 FAQ"
 >
   <section class="sec" aria-labelledby="how">
@@ -118,15 +118,17 @@ const faq = [
   </section>
 
   <section class="sec" aria-labelledby="hw">
-    <SecHead no="§5 In Verilog" title="A fixed datapath, bit-exact." id="hw">A generator turns each equation into a combinational module with every wire sized from a proven value bound. Both equations sit behind the USB UART in one board top.</SecHead>
+    <SecHead no="§5 On the chip" title="A fixed datapath, bit-exact on the board." id="hw">A generator turns each equation into a combinational module with every wire sized from a proven value bound. The drive equation sits behind the USB UART on the Tang Nano 20K.</SecHead>
     <div class="tbl-wrap">
       <table class="stack">
         <tbody>
           <tr><th scope="row">Icarus Verilog, 1,000 golden + 20,000 random vectors</th><td><b>21,000 / 21,000 bit-exact</b> for each equation <Tag b="M" /></td></tr>
           <tr><th scope="row">Mutation test</th><td>drive 6 / 6 deliberate bugs caught, LiDAR 5 / 5 <Tag b="M" /></td></tr>
           <tr><th scope="row">Drive datapath (before synthesis)</th><td>11 multipliers (at most 15 × 15 bit), 59 constant multiplies, 124 adders, 43 comparators, no memory</td></tr>
-          <tr><th scope="row">Board top over the UART (simulated)</th><td>600 frames, info block, bad checksum refused: 0 errors <Tag b="M" /></td></tr>
-          <tr><th scope="row">Gowin EDA build, Tang Nano 20K</th><td>not done yet</td></tr>
+          <tr><th scope="row">On the Tang Nano 20K, 3 Dec 2026</th><td><b>3,000 / 3,000 vectors bit-exact</b>; the board drove the simulated rover through 6 missions: <b>4,319 decisions, 0 mismatches</b>, every run identical to Python <Tag b="M" /></td></tr>
+          <tr><th scope="row">Gowin EDA, drive equation + UART</th><td>33 % logic (4,888 LUT, 1,900 ALU), 241 registers, 24 / 24 DSP, no block RAM <Tag b="M" /></td></tr>
+          <tr><th scope="row">Timing</th><td>one pass through the equation takes about 154 ns (155 logic levels, 6.48 MHz); the board holds the inputs for 16 clocks at 27 MHz <Tag b="M" /></td></tr>
+          <tr><th scope="row">Both equations on one chip</th><td>does not fit: 36,100 logic cells, 174 % of the GW2AR-18; the 100 constant multiplies of the LiDAR equation are the cost <Tag b="M" /></td></tr>
         </tbody>
       </table>
     </div>
@@ -150,7 +152,8 @@ bash fpga/scripts/run_sim_top.sh                                # board top over
   <section class="sec" aria-labelledby="limits">
     <SecHead no="§7 Limits" title="What it does not do yet." id="limits" />
     <ul class="lim prose">
-      <li>Simulation only: no Gowin EDA build, no run on the Tang Nano 20K, no real rover.</li>
+      <li>The board ran hardware-in-the-loop with a simulated rover; there is no real rover yet, and the LiDAR equation has not run on the board.</li>
+      <li>Hardware cost is higher than the node count suggests: the constant multiplies take logic, and both equations together do not fit this FPGA.</li>
       <li>Good for compact control laws, poor for decisions between many alternatives (LiDAR obstacle avoidance).</li>
       <li>The integral of the speed error, and the LiDAR supervisor and safety stop, are computed outside the equation.</li>
       <li>A new job needs a new equation, so new Verilog and a new bitstream, like the logic gate networks.</li>
