@@ -72,18 +72,33 @@ const engines = [
       'A new job means a new circuit, so a new bitstream: there is no model file to upload.',
     ],
   },
+  {
+    id: 'opnet', page: '/netsilcon-opnet/', name: 'NetSilcon-OpNet', state: 'In simulation', cls: 'Preview',
+    branch: 'netsilcon-opnet', folder: 'NetSilcon-OpNet', play: '/netsilcon-opnet/#try',
+    lede: 'Learn the equation, not the weights. Every node learns which maths operation it is (add, multiply, min or max), which two signals feed it and four constants. The trained network is a short readable program and a fixed Verilog datapath with no weight memory.',
+    rows: [
+      ['Waypoint driving', '22-node equation finished all 220 unseen test missions; cross-track 0.516 m, expert 0.462 m, 64x6 network (22,928 parameters) 0.463 m', 'M'],
+      ['LiDAR obstacle avoidance', '39-node equation: 6 / 80 crashes and 33.0 m per drive, against 0 / 80 and 46.9 m for the 64x6 network', 'M'],
+      ['Verilog', 'both equations 21,000 / 21,000 vectors bit-exact in Icarus; mutation tests 6 / 6 and 5 / 5 caught', 'M'],
+      ['Drive datapath', '11 multipliers, 59 constant multiplies, 124 adders, 43 comparators, no memory (generator count, before synthesis)', 'M'],
+    ],
+    limits: [
+      'Simulation only: not yet built with Gowin EDA or run on the board.',
+      'Good for a compact control law; clearly worse than the network for picking the best of many directions.',
+    ],
+  },
 ];
 ---
-<Base title="Lab: new NetSilcon engines" description="New NetSilcon engines from the lab: an 8-input 8-output network, a language model, a rewirable neuron fabric and logic gate networks, with measured results from the Tang Nano 20K FPGA." crumbs={[{ name: 'Lab', path: '/lab/' }]}>
+<Base title="Lab: new NetSilcon engines" description="New NetSilcon engines from the lab: an 8-input 8-output network, a language model, a rewirable neuron fabric, logic gate networks and learned equations, with measured results from the Tang Nano 20K FPGA and simulation." crumbs={[{ name: 'Lab', path: '/lab/' }]}>
   <div class="wrap">
     <header class="pagehd">
       <div>
         <span class="crumb">Lab</span>
         <h1>New engines from the lab.</h1>
-        <p class="lede">Four experiments that grew out of NetSilcon-6x4 and NetSilcon-64x6. Three of them now run on the Tang Nano 20K, bit-exact with their Python models. Each lives on its own branch of the repository until it is ready for the main line.</p>
+        <p class="lede">Five experiments that grew out of NetSilcon-6x4 and NetSilcon-64x6. Four of them run on the Tang Nano 20K, bit-exact with their Python models; the newest, learned equations, is in simulation. Each lives on its own branch of the repository until it is ready for the main line.</p>
       </div>
       <div class="panel statusbox">
-        <p class="callout" style="margin:0 0 8px">Status, 30 Nov 2026</p>
+        <p class="callout" style="margin:0 0 8px">Status, 3 Dec 2026</p>
         {engines.map((e) => <div class="row"><a href={u(e.page)}>{e.name}</a><span class={`status ${e.cls}`}>{e.state}</span></div>)}
         <p class="small" style="margin:8px 0 0">Every value carries a basis: <Tag b="M" /> measured <Tag b="E" /> estimated</p>
       </div>

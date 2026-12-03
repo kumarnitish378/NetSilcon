@@ -33,11 +33,12 @@ New engines (Lab page, branches of the repository), measured on the Tang Nano 20
 - [TinyML on FPGA](${a('/tinyml-fpga/')}): FPGA vs microcontroller, workflow
 - [Benchmarks](${a('/benchmarks/')}): same int8 network on FPGA, Cortex-M4, laptop CPU, edge GPU and NPU
 - [NetSilcon-Studio](${a('/studio/')}): training, quantization and upload tools
-- [Playground](${a('/playground/')}): bit-exact networks in the browser (4- and 8-input engines), rover and maze simulators, and the LM-0 chat
+- [Playground](${a('/playground/')}): bit-exact networks in the browser (4- and 8-input engines), rover and maze simulators, the learned-equation driver and the LM-0 chat
 - [Lab](${a('/lab/')}): new engines with measured board results and honest limits
 - [NetSilcon-6x4-8IO](${a('/netsilcon-6x4-8io/')}): 8 inputs, 8 outputs, 26 clocks, two models bit-exact on the board, timing and constant-folding lessons
 - [NetSilcon-LM-0](${a('/netsilcon-lm-0/')}): a 27,834-parameter character-level language model on the FPGA, 510 clocks per character
 - [NetSilcon-NF4x4](${a('/netsilcon-nf4x4/')}): rewirable neuron fabric, network shape and weights uploaded at run time, 8 networks on one bitstream
+- [NetSilcon-OpNet](${a('/netsilcon-opnet/')}): operator networks that learn an equation instead of weights (each node learns add, multiply, min or max); a 22-node equation drives a simulated rover through waypoints about as well as a 22,928-parameter network (simulation, Verilog bit-exact in Icarus, not on the board yet); live simulator at ${a('/sim/opnet_drive.html')}
 - [NetSilcon-6x4-LGNs](${a('/netsilcon-lgn/')}): logic gate networks frozen into combinational Verilog, 0 registers in the core, 16,384 vectors bit-exact on the board
 - [Language model on FPGA](${a('/language-model-on-fpga/')}): guide: what fits on a small FPGA, generation in hardware, int8 training, measured numbers
 - [Applications](${a('/applications/')}): including how to suggest a use case

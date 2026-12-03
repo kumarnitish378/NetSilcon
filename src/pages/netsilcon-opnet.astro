@@ -1,0 +1,178 @@
+---
+import Engine from '../layouts/Engine.astro';
+import SecHead from '../components/SecHead.astro';
+import Tag from '../components/Tag.astro';
+import { SITE } from '../config';
+import type { Basis } from '../data/facts';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const u = (p: string) => `${base}${p}`;
+const BR = 'netsilcon-opnet', DIR = 'NetSilcon-Models/NetSilcon-OpNet/';
+const gh = (p = '') => `${SITE.githubUrl}/tree/${BR}/${DIR}${p}`;
+const ghf = (p: string) => `${SITE.githubUrl}/blob/${BR}/${DIR}${p}`;
+const M = 'M' as Basis;
+
+const drive = [
+  ['50 random missions', '50/50 · 0.462 m', '50/50 · 0.516 m', '50/50 · 0.463 m'],
+  ['50 random, 300 kg payload', '50/50 · 0.425 m', '50/50 · 0.458 m', '49/50 · 0.471 m'],
+  ['50 random, slopes ±12 % (trained ±8 %)', '50/50 · 0.411 m', '50/50 · 0.475 m', '50/50 · 0.416 m'],
+  ['50 random, 3× sensor noise', '50/50 · 0.445 m', '50/50 · 0.500 m', '50/50 · 0.444 m'],
+  ['Square 30 m, 10 starts', '10/10 · 0.592 m', '10/10 · 0.555 m', '10/10 · 0.588 m'],
+  ['Zigzag, 10 starts', '10/10 · 0.902 m', '10/10 · 0.882 m', '10/10 · 0.894 m'],
+];
+const lidar = [
+  ['4 worlds × 20 starts, supervisor on', '0 · 0 · 47.7 m', '0 · 0 · 46.9 m', '6 · 0 · 33.0 m'],
+  ['40 unseen worlds, supervisor on', '0 · 0 · 38.2 m', '0 · 1 · 37.9 m', '0 · 0 · 31.3 m'],
+  ['4 worlds × 20 starts, supervisor off', '0 · 52 · 26.2 m', '0 · 68 · 13.0 m', '0 · 80 · 3.8 m'],
+];
+const program = [
+  'n8  = (5.838*e - 0.048) * (-2.967*v + 1.442)',
+  'n11 = (-1.338*verr_i - 0.186) + (2.312*v - 0.255)',
+  'n28 = min(0.015*psi + 0.183, 3.208*vdes - 0.842)',
+  'n35 = (2.218*e + 0.024) + (1.771*psi - 0.013)',
+  'n40 = min(-2.116*psi + 0.076, 5.024*vdes - 0.174)',
+  'n42 = (4.867*n35 + 0.154) + (4.103*n35 - 0.100)',
+  'n81 = max(-1.822*n11 - 0.585, 2.176*slope + 0.410)',
+  '…    (22 node lines in total)',
+  'steer = clip(-0.404*e + 0.586*n40 - 0.243*n42 - 0.296*n74 + … , -1, 1)',
+  'thr   = clip(-0.259*n36 + 0.190*n57 + 0.269*n81 - 0.142*n55 + … , -1, 1)',
+];
+const faq = [
+  { q: 'Can a neural network learn an equation instead of weights and biases?', a: 'Yes. In an operator network every node learns which maths operation it is (add, multiply, min or max), which two signals feed it and four constants, and the outputs are short sums of a few nodes. After training it is frozen into a short program, one line per node. Related methods are symbolic regression, EQL equation-learner networks and Kolmogorov-Arnold networks. NetSilcon-OpNet trains it the same way as the logic gate networks: soft choices first, then hard ones.' },
+  { q: 'How is this different from a logic gate network?', a: 'A logic gate network learns which 2-input gate each node is and works on bits. An operator network learns which arithmetic operation each node is and works on fixed-point numbers. Both are frozen into Verilog after training, so the circuit is the model and there is no weight memory.' },
+  { q: 'Is the learned equation as good as a neural network?', a: 'It depends on the task. For waypoint driving, a compact control law, the 22-node equation finished all 220 unseen test missions with a mean cross-track error of 0.516 m, against 0.462 m for an ArduPilot-Rover-style expert and 0.463 m for a 22,928-parameter network. For LiDAR obstacle avoidance, which means picking the best gap out of 8, a 39-node equation had 6 crashes in 80 drives where the network had none.' },
+  { q: 'What does the equation cost in hardware?', a: 'The drive equation becomes a fixed datapath with 11 general multipliers of at most 15 x 15 bits, 59 constant multiplies, 124 adders and 43 comparators, and no weight memory. These counts come from the Verilog generator before synthesis; the Gowin EDA build has not been done yet.' },
+  { q: 'Has it run on the Tang Nano 20K?', a: 'Not yet. Both equations are bit-exact in Icarus Verilog (21,000 vectors each, 0 mismatches) and the board top with the UART was simulated (600 frames, 0 errors). The Gowin build and the board run are the next step.' },
+  { q: 'Can I see the equation drive?', a: 'Yes. The browser simulator on this page runs the equation with the same integer maths as the Verilog and checks it against all 1,000 golden vectors first. You can race it against the expert and the 64x6 network, and change the payload, the slope and the sensor noise.' },
+];
+---
+<Engine
+  path="/netsilcon-opnet/" name="NetSilcon-OpNet" crumb="Lab · NetSilcon-OpNet"
+  fullTitle="NetSilcon-OpNet: a neural network that learns an equation instead of weights, for FPGA"
+  description="Operator networks learn which maths operation each node is (add, multiply, min, max) instead of a weight matrix. A 22-node learned equation drives a simulated rover about as well as a 22,928-parameter network, bit-exact in Verilog, no weight memory."
+  docline="NetSilcon-OpNet · experiment · 3 Dec 2026"
+  lede="Learn the equation, not the weights. Every node of an operator network learns which maths operation it is, which two signals feed it and four constants. After training it freezes into a short program, readable line by line, and into a fixed Verilog datapath with no weight memory. It is the logic gate network idea, one level up: from bits to numbers."
+  codeUrl={gh()} codeDesc="Operator networks (learned equations) for FPGA: each node learns add, multiply, min or max plus its sources and constants, trained in numpy, frozen into a fixed-point Verilog datapath and verified bit-exact in Icarus Verilog for the Tang Nano 20K."
+  keywords={['operator network', 'neural network learns equation', 'learned equation FPGA', 'symbolic regression FPGA', 'equation learner network', 'learned control law', 'rover controller FPGA', 'weightless neural network', 'Tang Nano 20K']}
+  buttons={[{ href: '#try', label: 'Drive it in your browser', pri: true }, { href: gh(), label: 'Code and results on GitHub', ext: true }]}
+  proofNote="Simulation results from Python and Icarus Verilog. Every number comes from a results file in the repository. Not yet built with Gowin EDA or run on the FPGA."
+  status={[{ label: 'Python and Verilog', state: 'Preview', note: 'Both equations bit-exact in Icarus, mutation tests caught, board top with UART simulated.' }, { label: 'On the board', state: 'Planned', note: 'Gowin EDA build and the Tang Nano 20K run are next.' }]}
+  proof={[{ value: 22, unit: '', label: 'nodes in the drive equation, about 106 constants', basis: M }, { value: 220, unit: '', label: 'unseen test missions, all finished', basis: M }, { value: 22928, unit: '', label: 'parameters in the network it matches', basis: M, sep: true }, { value: 0, unit: '', label: 'weight memory: the constants are wired in', basis: M }]}
+  faq={faq} faqNo="§8 FAQ"
+>
+  <section class="sec" aria-labelledby="how">
+    <SecHead no="§1 How it computes" title="Every node picks its own operation." id="how">A node takes two signals, scales and shifts each one, and combines them with the operation it learned. The outputs are short sums of a few nodes. Training starts with soft mixes of every choice and ends with one hard choice per node.</SecHead>
+    <figure class="fig">
+      <svg class="dg" viewBox="0 0 760 250" role="img" aria-labelledby="op-t op-d">
+        <title id="op-t">NetSilcon-OpNet node and network</title>
+        <desc id="op-d">Two operands, each scale times signal plus offset, go into one learned operation: add, multiply, min or max. Nodes are stacked in layers, and each output is a short sum of selected nodes.</desc>
+        <rect x="10" y="40" width="130" height="50" class="box" /><text x="75" y="62" class="t c">s1 · a + c1</text><text x="75" y="80" class="s c">input or node</text>
+        <rect x="10" y="130" width="130" height="50" class="box" /><text x="75" y="152" class="t c">s2 · b + c2</text><text x="75" y="170" class="s c">input or node</text>
+        <line x1="140" y1="65" x2="180" y2="100" class="wire acc" /><line x1="140" y1="155" x2="180" y2="120" class="wire acc" />
+        <rect x="180" y="70" width="160" height="80" class="box acc" /><text x="260" y="100" class="t c">learned op</text><text x="260" y="122" class="s c">add·mul·min·max</text>
+        <line x1="340" y1="110" x2="360" y2="110" class="wire acc" />
+        {[0, 1, 2].map((l) => (
+          <g>
+            <rect x={360 + l * 90} y="60" width="70" height="100" class="fill" />
+            <text x={395 + l * 90} y="100" class="t c">nodes</text><text x={395 + l * 90} y="120" class="s c">layer {l + 1}</text>
+            {l < 2 && <line x1={430 + l * 90} y1="110" x2={450 + l * 90} y2="110" class="wire acc" />}
+          </g>
+        ))}
+        <line x1="610" y1="110" x2="630" y2="110" class="wire acc" />
+        <rect x="630" y="70" width="120" height="80" class="box acc" /><text x="690" y="100" class="t c">short sums</text><text x="690" y="120" class="s c">steer, throttle</text>
+        <text x="380" y="215" class="s c">frozen after training · constants wired into the datapath · no weight memory</text>
+      </svg>
+      <figcaption><span>Fig. 1 · One node, and the network</span><span>Pruned to the nodes the outputs need</span></figcaption>
+    </figure>
+  </section>
+
+  <section class="sec" aria-labelledby="eq">
+    <SecHead no="§2 The equation" title="The whole driver is 22 lines." id="eq">This is the trained waypoint driver. Inputs: cross-track error e, heading error psi, speed v, target speed vdes, the integral of the speed error verr_i and the road slope. Outputs: steering and throttle. Every line is one node of the hardware.</SecHead>
+    <pre><code>{program.join('\n')}</code></pre>
+    <p class="small">Full program: <a href={ghf('models/drive/drive_opnet.json')} rel="noopener">models/drive/drive_opnet.json</a>. It is readable, but it is not the expert's formula: training found its own approximation, mostly products of shifted inputs, instead of the expert's L1 geometry and PI law.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="drive">
+    <SecHead no="§3 Waypoint driving" title="As good as the expert, within a few centimetres." id="drive">An Ackermann rover with a 0.8 m wheelbase, 100 to 300 kg and slopes, driving waypoint missions it never saw. All three drivers learned from, or are, the same ArduPilot-Rover-style controller: L1 steering and speed PI. Each cell: missions finished · mean cross-track error.</SecHead>
+    <div class="tbl-wrap">
+      <table class="stack">
+        <thead><tr><th>Test (seeds never used in training)</th><th>Expert</th><th>Equation, 22 nodes</th><th>64x6 network, 22,928 params</th></tr></thead>
+        <tbody>
+          {drive.map((r) => <tr><td data-l="Test">{r[0]}</td><td data-l="Expert" class="num">{r[1]}</td><td data-l="Equation" class="num"><b>{r[2]}</b></td><td data-l="64x6" class="num">{r[3]}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+    <p class="small">All <Tag b="M" /> in Python simulation, from <a href={ghf('results/results_drive.txt')} rel="noopener">results/results_drive.txt</a>. The equation and the network both use their exact integer maths. Speed error stayed within 0.012 m/s of the expert in every test.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="lidar">
+    <SecHead no="§4 Where it fails" title="Obstacle avoidance needs the network." id="lidar">The same method on the NetSilcon-64x6 rover task: 16 LiDAR sectors to speed and steering, with the same teacher, data and tests. Each cell: crashes · stuck drives · average distance in 120 s, with the safety stop on.</SecHead>
+    <div class="tbl-wrap">
+      <table class="stack">
+        <thead><tr><th>Test</th><th>Teacher rules</th><th>64x6 network</th><th>Equation, 39 nodes</th></tr></thead>
+        <tbody>
+          {lidar.map((r) => <tr><td data-l="Test">{r[0]}</td><td data-l="Teacher" class="num">{r[1]}</td><td data-l="64x6" class="num">{r[2]}</td><td data-l="Equation" class="num"><b>{r[3]}</b></td></tr>)}
+        </tbody>
+      </table>
+    </div>
+    <p class="small">All <Tag b="M" /> from <a href={ghf('results/results_rover_opnet.txt')} rel="noopener">results/results_rover_opnet.txt</a>. Action agreement with the teacher: 33.4 % for the equation, 89.8 % for the int8 network. All 6 crashes were in the corner_trap world. The teacher's steering picks the best gap out of 8 directions; that is a decision, not a smooth law, and a short equation does not capture it. The speed part was learned well: the first version found the teacher's "clearance ahead = min(S07, S08)" by itself.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="hw">
+    <SecHead no="§5 In Verilog" title="A fixed datapath, bit-exact." id="hw">A generator turns each equation into a combinational module with every wire sized from a proven value bound. Both equations sit behind the USB UART in one board top.</SecHead>
+    <div class="tbl-wrap">
+      <table class="stack">
+        <tbody>
+          <tr><th scope="row">Icarus Verilog, 1,000 golden + 20,000 random vectors</th><td><b>21,000 / 21,000 bit-exact</b> for each equation <Tag b="M" /></td></tr>
+          <tr><th scope="row">Mutation test</th><td>drive 6 / 6 deliberate bugs caught, LiDAR 5 / 5 <Tag b="M" /></td></tr>
+          <tr><th scope="row">Drive datapath (before synthesis)</th><td>11 multipliers (at most 15 × 15 bit), 59 constant multiplies, 124 adders, 43 comparators, no memory</td></tr>
+          <tr><th scope="row">Board top over the UART (simulated)</th><td>600 frames, info block, bad checksum refused: 0 errors <Tag b="M" /></td></tr>
+          <tr><th scope="row">Gowin EDA build, Tang Nano 20K</th><td>not done yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec pg" aria-labelledby="try" id="try">
+    <SecHead no="§6 Try it" title="Race the equation against the expert." id="try">The simulator runs the equation with the same integer maths as the Verilog and first checks it against all 1,000 golden vectors. Pick a mission, change the payload, the slope or the sensor noise, and watch the three paths.</SecHead>
+    <div class="simwrap" id="opwrap">
+      <button class="btn pri simload" type="button" id="opload">Load the rover simulator</button>
+      <p class="small simnote">Loads about 210 KB (the page and both model files).</p>
+    </div>
+    <p class="small" style="margin-top:10px"><a href={u('/sim/opnet_drive.html')} target="_blank" rel="noopener">Open the simulator in its own tab ↗</a></p>
+<pre><code>git clone -b {BR} https://github.com/kumarnitish378/NetSilcon-FPGA.git
+cd NetSilcon-FPGA/NetSilcon-Models/NetSilcon-OpNet
+python3 python/train_drive.py                                   # learn the equation (about 1 hour, 2 cores)
+bash fpga/scripts/run_sim.sh models/drive/drive_opnet.json      # Verilog, 21,000 vectors bit-exact
+bash fpga/scripts/mutation_test.sh models/drive/drive_opnet.json
+bash fpga/scripts/run_sim_top.sh                                # board top over the UART</code></pre>
+  </section>
+
+  <section class="sec" aria-labelledby="limits">
+    <SecHead no="§7 Limits" title="What it does not do yet." id="limits" />
+    <ul class="lim prose">
+      <li>Simulation only: no Gowin EDA build, no run on the Tang Nano 20K, no real rover.</li>
+      <li>Good for compact control laws, poor for decisions between many alternatives (LiDAR obstacle avoidance).</li>
+      <li>The integral of the speed error, and the LiDAR supervisor and safety stop, are computed outside the equation.</li>
+      <li>A new job needs a new equation, so new Verilog and a new bitstream, like the logic gate networks.</li>
+    </ul>
+    <p class="more"><a href={u('/netsilcon-lgn/')}>Logic gate networks: learning the circuit →</a> &nbsp; <a href={u('/lab/')}>All Lab engines →</a></p>
+  </section>
+</Engine>
+<script>
+  const wrap = document.getElementById('opwrap');
+  function load() {
+    if (!wrap || wrap.querySelector('iframe')) return;
+    wrap.innerHTML = `<iframe src="${import.meta.env.BASE_URL.replace(/\/$/, '')}/sim/opnet_drive.html" title="NetSilcon-OpNet rover simulator" loading="lazy"></iframe>`;
+    wrap.classList.add('loaded');
+  }
+  document.getElementById('opload')?.addEventListener('click', load);
+  if (location.hash === '#try') load();
+</script>
+<style>
+  .simwrap { border: 1px solid var(--ink); background: var(--surface); min-height: 220px; display: grid; place-items: center; align-content: center; gap: 10px; padding: 20px; text-align: center; }
+  .simwrap.loaded { padding: 0; display: block; height: min(86vh, 900px); min-height: 640px; }
+  .simwrap :global(iframe) { width: 100%; height: 100%; border: 0; display: block; }
+  .simnote { margin: 0; }
+  .lim { margin: 0; padding-left: 1.2em; }
+  .lim li { padding: 5px 0; }
+</style>

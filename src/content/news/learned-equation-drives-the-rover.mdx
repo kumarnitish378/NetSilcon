@@ -1,0 +1,43 @@
+---
+title: "A 22-line equation drives the rover"
+description: "NetSilcon-OpNet learns an equation instead of a weight matrix. On waypoint driving a 22-node equation matched an ArduPilot-style controller and a 22,928-parameter network in simulation; on LiDAR obstacle avoidance it did not."
+date: 2026-12-03
+order: 9
+---
+
+The logic gate networks showed that a network can learn its own circuit: every node picks the gate it wants to be. The next question was simple. Can a node pick a **maths operation** instead, so the trained network becomes an equation?
+
+That is an operator network. Every node takes two signals, scales and shifts each one, and combines them with the operation it learned: add, multiply, min or max. Each output is a short sum of a few nodes. After training, it all freezes into a short program, and the program becomes a fixed Verilog datapath. There is no weight memory, because the constants are wired in.
+
+## The test: drive a rover through waypoints
+
+A car-like rover with a 0.8 m wheelbase and a payload from 100 to 300 kg drives random waypoint missions with slopes and sensor noise. The teacher is a controller in the style of ArduPilot Rover: L1 steering and a speed PI loop. Two students learned from it with the same data:
+
+- a **22-node equation**: 11 multiplies, 6 adds, 4 mins and 1 max, about 106 constants in total;
+- a normal int8 network with the NetSilcon-64x6 shape, **22,928 parameters**.
+
+| 220 test missions, never seen in training | Expert | Equation | 64x6 network |
+|---|---|---|---|
+| Missions finished | 220 / 220 | **220 / 220** | 219 / 220 |
+| Cross-track error, 50 random missions | 0.462 m | **0.516 m** | 0.463 m |
+| Cross-track error, square course | 0.592 m | **0.555 m** | 0.588 m |
+
+The equation finished everything. On random missions it is a few centimetres less precise than the expert; on the square and zigzag courses it is slightly better. You can race all three in the browser on the [OpNet page](/netsilcon-opnet/#try).
+
+## Where it fails
+
+The same method on the 64x6 rover's obstacle-avoidance task went clearly worse:
+- 6 crashes in 80 drives, where the network had none;
+- 33 m per drive against 47 m.
+
+That task picks the best gap out of 8 directions, a decision rather than a smooth law, and a short equation does not capture it. The speed part was fine: the first version found the teacher's "clearance ahead is the closer of the two front sectors" rule by itself.
+
+So the lesson is clear. A learned equation can replace a big network when there is a compact law behind the behaviour. It is the wrong tool when the job is choosing between many alternatives.
+
+## What getting there took
+
+The first version let each output pick a single node. It collapsed to tiny equations and could not even find a 4-term linear throttle law. The fix came from the logic gate networks: each output became a sum over all the nodes, pruned to a few terms at the end. That way every node gets a gradient while it trains.
+
+## Status
+
+Both equations are bit-exact between Python, the generated Verilog (21,000 vectors each in Icarus) and the browser. The mutation tests caught every deliberate bug that applied. A board top with both equations behind the USB UART passed in simulation. The Gowin build and the run on the Tang Nano 20K come next.

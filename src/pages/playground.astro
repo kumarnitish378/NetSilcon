@@ -5,7 +5,7 @@ import Tag from '../components/Tag.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const u = (p: string) => `${base}${p}`;
 ---
-<Base fullTitle="FPGA neural network playground in your browser · NetSilcon" description="Try the NetSilcon FPGA neural networks in your browser: bit-exact copies of the int8 networks with real model files, live neurons, an 8-input 8-output engine, a rover and a maze simulator, and a language model chat." crumbs={[{ name: 'Playground', path: '/playground/' }]}>
+<Base fullTitle="FPGA neural network playground in your browser · NetSilcon" description="Try the NetSilcon FPGA neural networks in your browser: bit-exact copies of the int8 networks with real model files, live neurons, an 8-input 8-output engine, rover and maze simulators, a learned-equation driver and a language model chat." crumbs={[{ name: 'Playground', path: '/playground/' }]}>
   <div class="wrap">
     <header class="pagehd">
       <div>
@@ -122,6 +122,11 @@ const u = (p: string) => `${base}${p}`;
         <p class="small simnote">Loads about 190 KB (the page and both model files).</p>
       </div>
       <p class="small" style="margin-top:10px"><a href={u('/sim/maze_simulator.html')} target="_blank" rel="noopener">Open the maze simulator in its own tab ↗</a> · <a href={u('/news/netsilcon-64x6-maze/')}>How the maze model was trained</a></p>
+    </section>
+
+    <section class="sec" aria-labelledby="opnet" id="opnet-sec">
+      <SecHead no="§4b Learned equation" title="A 22-line equation drives the rover." id="opnet">New: NetSilcon-OpNet learns an equation instead of a weight matrix. Race it through waypoint missions against an ArduPilot-style expert and a 22,928-parameter network, with the same integer maths as its Verilog.</SecHead>
+      <p><a class="btn pri" href={u('/netsilcon-opnet/#try')}>Open the learned-equation simulator</a> &nbsp; <a class="small" href={u('/sim/opnet_drive.html')} target="_blank" rel="noopener">or in its own tab ↗</a></p>
     </section>
 
     <section class="sec" aria-labelledby="lm0" id="lm0-sec">

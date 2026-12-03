@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learned equation drives a rover · NetSilcon-OpNet simulator</title>
+<meta name="description" content="A rover follows waypoints driven by a 22-node learned equation (operator network), an ArduPilot-style expert or a 22,928-parameter int8 network. Bit-exact integer maths in your browser.">
+<style>
+@font-face{font-family:'Space Grotesk';src:url(fonts/space-grotesk-latin-500-normal.woff2) format('woff2');font-weight:500 600}
+@font-face{font-family:'Space Grotesk';src:url(fonts/space-grotesk-latin-700-normal.woff2) format('woff2');font-weight:700}
+@font-face{font-family:'IBM Plex Sans';src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2');font-weight:400 500}
+@font-face{font-family:'IBM Plex Sans';src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2');font-weight:600}
+@font-face{font-family:'IBM Plex Mono';src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2');font-weight:400}
+@font-face{font-family:'IBM Plex Mono';src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2');font-weight:500 600}
+:root{--bg:#eef1f5;--panel:#fff;--ink:#18212d;--muted:#5b6878;--line:#d4dbe4;--accent:#2f56d9;--eq:#0f8f86;--ex:#c27a00;--nn:#2f56d9;--floor:#f8fafc;--path:#9aa6b5;--ok:#1f8a4c;--bad:#c8322f;
+--fd:"Space Grotesk","Segoe UI",system-ui,sans-serif;--fb:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--fm:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11161d;--panel:#18202a;--ink:#e4e9f0;--muted:#94a1b2;--line:#2b3644;--accent:#7d9bff;--eq:#35c9bd;--ex:#f0b13a;--nn:#7d9bff;--floor:#0d1218;--path:#4a5768;--ok:#4cc983;--bad:#ff6b66}}
+:root[data-theme="dark"]{--bg:#11161d;--panel:#18202a;--ink:#e4e9f0;--muted:#94a1b2;--line:#2b3644;--accent:#7d9bff;--eq:#35c9bd;--ex:#f0b13a;--nn:#7d9bff;--floor:#0d1218;--path:#4a5768;--ok:#4cc983;--bad:#ff6b66}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--fb);padding:18px max(16px,env(safe-area-inset-left,0px)) 32px}
+.wrap{max-width:1280px;margin:0 auto;display:grid;gap:14px}.wrap>*{min-width:0}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+h1{font-family:var(--fd);font-size:1.55rem;margin:0;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted);max-width:80ch}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.ctl{display:grid;gap:3px}.ctl>span{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+select,button,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+input[type=range]{padding:0;accent-color:var(--accent);width:130px}
+button{cursor:pointer}button:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--panel);border-color:var(--accent);font-weight:600;min-width:84px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--panel)}
+.chk{display:flex;gap:10px;flex-wrap:wrap}.chk label{display:flex;gap:5px;align-items:center;font-size:.85rem}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:14px;align-items:start}
+@media (max-width:960px){.main{grid-template-columns:minmax(0,1fr)}}
+.arena{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;position:relative}
+canvas#arena{width:100%;height:auto;display:block;border-radius:4px}
+.hint{font-size:.78rem;color:var(--muted);margin:6px 4px 0}
+.side{display:grid;gap:12px;min-width:0}.side>*{min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow:hidden}
+.card h2{font-family:var(--fd);font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:.78rem;table-layout:fixed}th:first-child,td:first-child{width:34%}
+th,td{text-align:right;padding:3px 4px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+td.num,th{font-family:var(--fm)}
+.prog{font:.72rem/1.55 var(--fm);margin:0;white-space:pre;overflow-x:auto;max-height:360px;overflow-y:auto}
+.prog .v{color:var(--eq);font-weight:600}
+.ins{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;font-size:.8rem}
+.ins div span{display:block;font:.68rem var(--fm);color:var(--muted)}.ins b{font-family:var(--fm)}
+.selftest{font-family:var(--fm);font-size:.75rem;color:var(--ok);margin:8px 0 0}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;color:var(--muted)}
+.note b{color:var(--ink)}.note p{margin:4px 0;max-width:95ch}
+</style></head><body><div class="wrap">
+<header><h1>A learned equation drives the rover</h1>
+<p>Three drivers follow the same waypoints with the same rover: an ArduPilot-Rover-style expert (L1 steering + speed PI), a <b>22-node learned equation</b> (an operator network, no weight matrix) and a 22,928-parameter int8 network with the NetSilcon-64x6 shape. Both learned drivers use the exact integer maths of their hardware.</p></header>
+<div class="controls">
+  <div class="ctl"><span>Run</span><div style="display:flex;gap:6px"><button class="primary" id="play">Pause</button><button id="restart">Restart</button><button id="newm">New mission</button></div></div>
+  <div class="ctl"><span>Mission</span><select id="kind"><option value="random">Random waypoints</option><option value="square">Square 30 m</option><option value="zigzag">Zigzag</option><option value="slalom">Tight slalom (never trained)</option></select></div>
+  <div class="ctl"><span>Drivers</span><div class="chk">
+    <label><input type="checkbox" id="d-ex" checked><i class="sw" style="background:var(--ex)"></i>expert</label>
+    <label><input type="checkbox" id="d-eq" checked><i class="sw" style="background:var(--eq)"></i>equation</label>
+    <label><input type="checkbox" id="d-nn" checked><i class="sw" style="background:var(--nn)"></i>64x6 network</label></div></div>
+  <div class="ctl"><span>Mass <b id="massv">200 kg</b></span><input type="range" id="mass" min="100" max="300" step="10" value="200"></div>
+  <div class="ctl"><span>Slope <b id="slopev">±6 %</b></span><input type="range" id="slope" min="0" max="15" step="1" value="6"></div>
+  <div class="ctl"><span>Sensor noise <b id="noisev">1×</b></span><input type="range" id="noise" min="0" max="5" step="0.5" value="1"></div>
+  <div class="ctl"><span>Speed</span><div class="seg" id="speedseg"><button data-k="1">1×</button><button data-k="4" aria-pressed="true">4×</button><button data-k="16">16×</button></div></div>
+</div>
+<div class="main">
+  <div class="arena"><canvas id="arena" width="900" height="680"></canvas>
+    <p class="hint">Grey: the planned legs and waypoints. Coloured: the path each driver took. The rover is 0.8 m wheelbase, 30° steering, 100 to 300 kg; it slows down before sharp turns.</p></div>
+  <div class="side">
+    <div class="card"><h2>This mission</h2><table><thead><tr><th>driver</th><th>cross-track m</th><th>max m</th><th>speed err m/s</th><th>time s</th></tr></thead><tbody id="stats"></tbody></table>
+      <p class="selftest" id="selftest">checking the integer models…</p></div>
+    <div class="card"><h2>Equation inputs (chip codes)</h2><div class="ins" id="ins"></div></div>
+    <div class="card"><h2>The equation, live (value · line)</h2><pre class="prog" id="prog"></pre></div>
+  </div>
+</div>
+<div class="note"><p><b>What is the equation?</b> An operator network learns which maths operation every node is (add, multiply, min or max), which two signals feed it and four constants. After training it is frozen into a program of 22 lines plus two output sums: about 100 constants instead of a 22,928-number weight matrix. In hardware it is a fixed datapath (11 multipliers, no weight memory).</p>
+<p><b>Test results</b> (Python simulation, 220 missions the models never saw): all three drivers finished every mission in 5 of the 6 test sets; the 64x6 network missed 1 of 50 at 300 kg. Mean cross-track error on 50 random missions: expert 0.462 m, equation 0.516 m, 64x6 network 0.463 m. The equation's Verilog matched Python on 21,000 vectors in Icarus Verilog. It has not run on the FPGA board yet.</p>
+<p><b>This page</b> is a JavaScript copy of the simulation. The two learned drivers use bit-exact integer maths (checked against the golden vectors above); the rover physics and missions are a re-implementation, so single runs differ from the Python ones.</p></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const DT=0.05,WB=0.8,MAX_STEER=30*Math.PI/180,STEER_RATE=60*Math.PI/180,F_DRIVE=600,F_BRAKE=900,CRR=0.03,CDA=0.5*1.2*0.8,G0=9.81;
+const IN_SCALE=[4,Math.PI,8,8,4,0.2],NAMES=['e','psi','v','vdes','verr_i','slope'];
+const wrap=a=>{a=(a+Math.PI)%(2*Math.PI);if(a<0)a+=2*Math.PI;return a-Math.PI};
+function rng32(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(R){let u=0,v=0;while(u===0)u=R();v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const toQ=m=>m.map((v,i)=>Math.round(Math.max(-1,Math.min(1,v/IN_SCALE[i]))*127));
+// ---------------- the learned equation, integer maths (bit-exact with python/opnet.py and the Verilog)
+class Eq{constructor(d){this.d=d;this.F=d.F;this.G=d.G;this.lim=d.clamp*2**d.F;this.vals={}}
+ sc(k,x){const[kind,S,C]=k;if(kind==='const')return C;return Math.floor((S*x+2**(this.G-1))/2**this.G)+C}
+ forward(q){const d=this.d,v={},n=d.n_in;for(let i=0;i<n;i++)v[i]=q[i];v[n]=0;
+  d.nodes.forEach((nd,i)=>{const[ka,kb]=d.int_consts.nodes[i];const u=this.sc(ka,v[nd.a]),w=this.sc(kb,v[nd.b]);let r;
+   if(nd.op==='add')r=u+w;else if(nd.op==='mul')r=Math.floor((u*w+2**(this.F-1))/2**this.F);else if(nd.op==='min')r=Math.min(u,w);else r=Math.max(u,w);
+   v[nd.id]=Math.max(-this.lim,Math.min(this.lim,r))});
+  this.vals=v;
+  return d.int_consts.outputs.map((o,k)=>{let y=o.C;o.terms.forEach((t,j)=>{y+=this.sc(t,v[d.outputs[k].terms[j]])});
+   return Math.max(-127,Math.min(127,Math.floor((y*127+2**(this.F-1))/2**this.F)))})}}
+// ---------------- the 64x6 network (NetSilcon-64x6 int8 maths), inputs split into (x+, x-)
+class Net{constructor(m){this.W=m.weights;this.B=m.biases;this.S=m.shifts}
+ forward(x){let a=x.slice();for(let l=0;l<7;l++){const W=this.W[l],B=this.B[l],s=this.S[l],last=l===6,out=new Array(W.length);
+  for(let j=0;j<W.length;j++){let acc=B[j];const w=W[j];for(let i=0;i<a.length;i++)acc+=a[i]*w[i];
+   if(!last&&acc<0)acc=0;if(s)acc+=1<<(s-1);let y=Math.floor(acc/(1<<s));y=Math.min(127,Math.max(last?-128:0,y));out[j]=y}a=out}return a}}
+const split=q=>{const o=new Array(16).fill(0);q.forEach((v,i)=>{o[2*i]=Math.max(v,0);o[2*i+1]=Math.max(-v,0)});return o};
+// ---------------- expert: ArduPilot-Rover-style L1 + speed PI with feed-forward
+function expert(m){const[e,psi,v,vdes,vi,slope]=m;const v_=Math.max(v,0.5),L1=Math.max(1,(1/Math.PI)*0.75*6*v_);
+ const eta=-psi-Math.asin(Math.max(-1,Math.min(1,e/L1)));const lat=2*v_*v_*Math.sin(eta)/L1;
+ const st=Math.atan(lat*WB/(v_*v_))/MAX_STEER,thr=0.02*vdes+0.4*(vdes-v)+0.15*vi+3*slope;
+ return[Math.max(-1,Math.min(1,st)),Math.max(-1,Math.min(1,thr))]}
+// ---------------- missions
+function mission(kind,seed){const R=rng32(seed);
+ if(kind==='square')return{pts:[[0,0],[30,0],[30,30],[0,30],[0,0]],sp:[4,4,4,4]};
+ if(kind==='zigzag')return{pts:[[0,0],[20,8],[40,-8],[60,8],[80,-8],[100,0]],sp:[5,5,5,5,5]};
+ if(kind==='slalom'){const p=[[0,0]];for(let i=1;i<=9;i++)p.push([i*9,(i%2?1:-1)*4]);p.push([90,0]);return{pts:p,sp:p.slice(1).map(()=>3.5)}}
+ const p=[[0,0]];let a=0;const n=4+Math.floor(R()*4);for(let i=0;i<n;i++){a+=(R()*2-1)*110*Math.PI/180;const d=12+R()*28;const l=p[p.length-1];p.push([l[0]+d*Math.cos(a),l[1]+d*Math.sin(a)])}
+ return{pts:p,sp:p.slice(1).map(()=>1.5+R()*5.5)}}
+// ---------------- one driver on the mission
+class Run{constructor(name,policy,mis,o,seed){this.name=name;this.policy=policy;this.m=mis;this.mass=o.mass;this.sa=o.slope;this.noise=o.noise;
+  this.R=rng32(seed);const p=mis.pts;this.x=p[0][0];this.y=p[0][1];this.th=Math.atan2(p[1][1]-p[0][1],p[1][0]-p[0][0])+0.1;
+  this.v=0;this.delta=0;this.leg=0;this.t=0;this.vi=0;this.ct=0;this.ctmax=0;this.se=0;this.n=0;this.trail=[[this.x,this.y]];this.done=false;this.lost=false;this.q=[0,0,0,0,0,0];this.y_=[0,0]}
+ slopeAt(x){return this.sa*Math.sin(1.3+2*Math.PI*x/37)}
+ step(){if(this.done||this.lost)return;const P=this.m.pts,S=this.m.sp;
+  let a=P[this.leg],b=P[this.leg+1];
+  for(;;){a=P[this.leg];b=P[this.leg+1];const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,rx=this.x-a[0],ry=this.y-a[1];
+   this.e=ux*ry-uy*rx;const s=(ux*rx+uy*ry)/L;this.psi=wrap(this.th-Math.atan2(dy,dx));
+   if(s>=1||Math.hypot(b[0]-this.x,b[1]-this.y)<1.5){this.leg++;if(this.leg>=S.length){this.done=true;return}continue}break}
+  const slope=this.slopeAt(this.x);let vdes=S[this.leg];
+  if(this.leg+1<S.length){const c=P[this.leg+2];const turn=Math.abs(wrap(Math.atan2(c[1]-b[1],c[0]-b[0])-Math.atan2(b[1]-a[1],b[0]-a[0])));
+   const dist=Math.hypot(b[0]-this.x,b[1]-this.y);vdes=Math.min(vdes,Math.max(1.5,S[this.leg]*(1-0.6*turn/Math.PI)+0.25*dist))}
+  const nz=[0.02,0.01,0.02,0,0,0.05];
+  const meas=[this.e,this.psi,this.v,vdes,this.vi,slope].map((v,i)=>v+(this.noise?gauss(this.R)*this.noise*IN_SCALE[i]*nz[i]:0));
+  const[st,thr]=this.policy(meas,this);this.vdes=vdes;
+  this.vi=Math.max(-4,Math.min(4,this.vi+(vdes-this.v)*DT));
+  const dc=Math.max(-1,Math.min(1,st))*MAX_STEER;this.delta+=Math.max(-STEER_RATE*DT,Math.min(STEER_RATE*DT,dc-this.delta));
+  const th=Math.max(-1,Math.min(1,thr));let f=th>=0?th*F_DRIVE:th*F_BRAKE*(this.v>0.05?1:0);
+  f-=this.mass*G0*slope;if(Math.abs(this.v)>0.01)f-=Math.sign(this.v)*(CRR*this.mass*G0+CDA*this.v*this.v);
+  this.v=Math.max(0,this.v+f/this.mass*DT);
+  this.x+=this.v*Math.cos(this.th)*DT;this.y+=this.v*Math.sin(this.th)*DT;this.th=wrap(this.th+this.v/WB*Math.tan(this.delta)*DT);
+  this.t+=DT;this.n++;this.ct+=Math.abs(this.e);this.ctmax=Math.max(this.ctmax,Math.abs(this.e));this.se+=Math.abs(vdes-this.v);
+  if(this.n%3===0)this.trail.push([this.x,this.y]);if(Math.abs(this.e)>15)this.lost=true;if(this.t>400)this.lost=true}}
+// ---------------- page
+let M=null,EQ=null,NN=null,runs=[],mis=null,seed=1,paused=false,k=4,last=null;
+const cv=$('arena'),cx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function drivers(){const o=[];
+ if($('d-ex').checked)o.push(['expert','--ex',m=>expert(m)]);
+ if($('d-eq').checked)o.push(['equation','--eq',(m,r)=>{const q=toQ(m);r.q=q;const y=EQ.forward(q);r.y_=y;r.vals=EQ.vals;return[y[0]/127,y[1]/127]}]);
+ if($('d-nn').checked)o.push(['64x6 network','--nn',(m,r)=>{const q=toQ(m);r.q=q;const y=NN.forward(split(q));return[y[0]/127,y[1]/127]}]);
+ return o}
+function reset(){mis=mission($('kind').value,seed);const o={mass:+$('mass').value,slope:+$('slope').value/100,noise:+$('noise').value};
+ runs=drivers().map(([n,c,p],i)=>{const r=new Run(n,p,mis,o,seed*7+11);r.col=c;return r})}
+function view(){let xs=[],ys=[];mis.pts.forEach(p=>{xs.push(p[0]);ys.push(p[1])});runs.forEach(r=>{xs.push(r.x);ys.push(r.y)});
+ const x0=Math.min(...xs)-6,x1=Math.max(...xs)+6,y0=Math.min(...ys)-6,y1=Math.max(...ys)+6;const s=Math.min((cv.width-20)/(x1-x0),(cv.height-20)/(y1-y0));
+ const ox=(cv.width-s*(x1-x0))/2,oy=(cv.height-s*(y1-y0))/2;return[x=>ox+(x-x0)*s,y=>cv.height-oy-(y-y0)*s,s]}
+function draw(){const[X,Y,s]=view();cx.fillStyle=css('--floor');cx.fillRect(0,0,cv.width,cv.height);
+ cx.strokeStyle=css('--path');cx.lineWidth=2;cx.setLineDash([6,6]);cx.beginPath();mis.pts.forEach((p,i)=>i?cx.lineTo(X(p[0]),Y(p[1])):cx.moveTo(X(p[0]),Y(p[1])));cx.stroke();cx.setLineDash([]);
+ cx.fillStyle=css('--path');mis.pts.forEach(p=>{cx.beginPath();cx.arc(X(p[0]),Y(p[1]),5,0,7);cx.fill()});
+ runs.forEach(r=>{const c=css(r.col);cx.strokeStyle=c;cx.lineWidth=2.5;cx.beginPath();r.trail.forEach((p,i)=>i?cx.lineTo(X(p[0]),Y(p[1])):cx.moveTo(X(p[0]),Y(p[1])));cx.lineTo(X(r.x),Y(r.y));cx.stroke();
+  cx.save();cx.translate(X(r.x),Y(r.y));cx.rotate(-r.th);cx.fillStyle=c;const L=Math.max(10,1.1*s),W=Math.max(7,0.8*s);cx.fillRect(-L/2,-W/2,L,W);cx.fillStyle=css('--panel');cx.fillRect(L/2-4,-2,4,4);cx.restore()})}
+function panel(){$('stats').innerHTML=runs.map(r=>`<tr><td><i class="sw" style="background:var(${r.col})"></i> ${r.name}${r.done?' ✓':r.lost?' ✗':''}</td><td class="num">${(r.ct/Math.max(1,r.n)).toFixed(3)}</td><td class="num">${r.ctmax.toFixed(2)}</td><td class="num">${(r.se/Math.max(1,r.n)).toFixed(3)}</td><td class="num">${r.t.toFixed(1)}</td></tr>`).join('');
+ const r=runs.find(r=>r.name==='equation');if(!r||!r.vals){$('ins').innerHTML='<div>equation driver off</div>';return}
+ $('ins').innerHTML=r.q.map((q,i)=>`<div><span>${NAMES[i]}</span><b>${q}</b></div>`).join('');
+ const vals=r.vals,F=2**M.opnet.F;
+ $('prog').innerHTML=M.opnet.program.map((line,i)=>{if(i<M.opnet.nodes.length){const id=M.opnet.nodes[i].id;return`<span class="v">${(vals[id]/F).toFixed(3).padStart(7)}</span>  ${line}`}
+  const y=r.y_[i-M.opnet.nodes.length];return`<span class="v">${(y/127).toFixed(3).padStart(7)}</span>  ${line}`}).join('\n')}
+function loop(now){if(last===null)last=now;let acc=Math.min(0.25,(now-last)/1000)*k;last=now;
+ if(!paused&&runs.length)while(acc>0){runs.forEach(r=>r.step());acc-=DT}
+ draw();panel();requestAnimationFrame(loop)}
+function selftest(){let bad=0,n=0;for(const t of M.opnet.test_vectors){const y=EQ.forward(t.x);n++;if(y[0]!==t.y[0]||y[1]!==t.y[1])bad++}
+ let bad2=0,n2=0;for(const t of M.net64.test_vectors){const y=NN.forward(t.x);n2++;if(y[0]!==t.y[0]||y[1]!==t.y[1])bad2++}
+ const el=$('selftest');el.textContent=`bit-exact check: equation ${n-bad}/${n}, 64x6 network ${n2-bad2}/${n2} golden vectors match`;if(bad||bad2)el.style.color=css('--bad')}
+fetch('opnet_drive_models.json').then(r=>r.json()).then(m=>{M=m;EQ=new Eq(m.opnet);NN=new Net(m.net64);selftest();reset();requestAnimationFrame(loop)});
+$('play').onclick=()=>{paused=!paused;$('play').textContent=paused?'Play':'Pause'};
+$('restart').onclick=reset;$('newm').onclick=()=>{seed=Math.floor(Math.random()*1e9);if($('kind').value!=='random')$('kind').value='random';reset()};
+['kind','d-ex','d-eq','d-nn'].forEach(id=>$(id).onchange=reset);
+const lbl=()=>{$('massv').textContent=$('mass').value+' kg';$('slopev').textContent='±'+$('slope').value+' %';$('noisev').textContent=$('noise').value+'×'};
+['mass','slope','noise'].forEach(id=>$(id).oninput=()=>{lbl();reset()});lbl();
+document.querySelectorAll('#speedseg button').forEach(b=>b.onclick=()=>{k=+b.dataset.k;document.querySelectorAll('#speedseg button').forEach(c=>c.setAttribute('aria-pressed',c===b))});
+}
+</script></body></html>
