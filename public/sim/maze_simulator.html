@@ -65,7 +65,7 @@ canvas#arena{width:100%;max-width:min(100%,78vh);margin:0 auto;height:auto;displ
 <div class="controls">
   <div class="ctl"><span>Run</span><div style="display:flex;gap:6px"><button class="primary" id="play">Pause</button><button id="restart">Restart</button></div></div>
   <div class="ctl"><span>Maze</span><div style="display:flex;gap:6px"><button id="newmaze">New maze</button><select id="size"><option value="4">4 × 4</option><option value="6" selected>6 × 6</option><option value="8">8 × 8</option></select><select id="cell"><option value="1.2">1.2 m corridors</option><option value="1.4">1.4 m corridors</option><option value="1.6" selected>1.6 m corridors</option></select></div></div>
-  <div class="ctl"><span>Network (model file)</span><select id="model"><option value="maze">Maze model (right-hand rule)</option><option value="rover">Rover model (obstacle avoidance only)</option></select></div>
+  <div class="ctl"><span>Network (model file)</span><select id="model"><option value="maze">Maze model (right-hand rule)</option><option value="rover">Rover model (obstacle avoidance only)</option><option value="opnet">Rover equation (39 nodes, no weights)</option></select></div>
   <div class="ctl"><span>Speed</span><div class="seg" id="speedseg"><button data-k="1">1×</button><button data-k="4" aria-pressed="true">4×</button><button data-k="16">16×</button></div></div>
 </div>
 <div class="main">
@@ -85,7 +85,8 @@ canvas#arena{width:100%;max-width:min(100%,78vh);margin:0 auto;height:auto;displ
   </div>
 </div>
 <div class="note"><p><b>Two model files, one chip.</b> Both networks have the same shape (16 → 64 × 6 → 16) and the same 16 LiDAR inputs. The rover model only learned to avoid obstacles. The maze model learned the right-hand rule: turn right if you can, else go straight, else turn left, and stop at a dead end so the 3-point-turn helper can turn the rover around.</p>
-<p><b>Test results</b> (Python simulation, 80 mazes the models never saw): maze model reached the exit in 72 of 80 mazes with 0 crashes; rover model in 38 of 80 with 1 crash. This page is a JavaScript copy of that simulation: the network maths is bit-exact, the physics follows the same equations.</p></div>
+<p><b>Third option: no network at all.</b> The rover equation is a 39-node learned equation from NetSilcon-OpNet (add, multiply, min and max nodes, no weight matrix). It learned obstacle avoidance from the same teacher as the rover model, never mazes. It runs on the Tang Nano 20K with the same integer maths as here.</p>
+<p><b>Test results</b> (Python simulation, 80 mazes the models never saw): maze model reached the exit in 72 of 80 mazes with 0 crashes; rover model in 38 of 80 with 1 crash; rover equation in 32 of 80 with 6 crashes. This page is a JavaScript copy of that simulation: the chip maths is bit-exact, the physics follows the same equations.</p></div>
 </div>
 <script>
 {
@@ -102,6 +103,15 @@ class Net{constructor(m){this.W=m.weights;this.B=m.biases;this.S=m.shifts;this.m
  forward(x){let a=x.slice();for(let l=0;l<7;l++){const W=this.W[l],B=this.B[l],s=this.S[l],last=l===6,out=new Array(W.length);
   for(let j=0;j<W.length;j++){let acc=B[j];const w=W[j];for(let i=0;i<a.length;i++)acc+=a[i]*w[i];
    if(!last&&acc<0)acc=0;if(s)acc+=1<<(s-1);let y=Math.floor(acc/(1<<s));y=Math.min(127,Math.max(last?-128:0,y));out[j]=y}a=out}return a}}
+// ---- learned equation (NetSilcon-OpNet): integer maths, bit-exact with its Verilog
+class Eq{constructor(d){this.d=d;this.F=d.F;this.G=d.G;this.lim=d.clamp*2**d.F}
+ sc(k,x){const[kind,S,C]=k;if(kind==='const')return C;return Math.floor((S*x+2**(this.G-1))/2**this.G)+C}
+ forward(q){const d=this.d,v={},n=d.n_in;for(let i=0;i<n;i++)v[i]=q[i];v[n]=0;
+  d.nodes.forEach((nd,i)=>{const[ka,kb]=d.int_consts.nodes[i];const u=this.sc(ka,v[nd.a]),w=this.sc(kb,v[nd.b]);let r;
+   if(nd.op==='add')r=u+w;else if(nd.op==='mul')r=Math.floor((u*w+2**(this.F-1))/2**this.F);else if(nd.op==='min')r=Math.min(u,w);else r=Math.max(u,w);
+   v[nd.id]=Math.max(-this.lim,Math.min(this.lim,r))});
+  return d.int_consts.outputs.map((o,k)=>{let y=o.C;o.terms.forEach((t,j)=>{y+=this.sc(t,v[d.outputs[k].terms[j]])});
+   return Math.max(-127,Math.min(127,Math.floor((y*127+2**(this.F-1))/2**this.F)))})}}
 // ---- maze: recursive backtracker with a seeded random generator
 function rng32(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function makeMaze(n,cell,seed){const R=rng32(seed),E={},D={N:[0,1],S:[0,-1],E:[1,0],W:[-1,0]},O={N:'S',S:'N',E:'W',W:'E'};
@@ -186,10 +196,12 @@ $('newmaze').onclick=newMaze;
 $('size').onchange=e=>{N=+e.target.value;newMaze()};$('cell').onchange=e=>{CELL=+e.target.value;newMaze()};
 $('model').onchange=e=>{selectModel(e.target.value);reset()};
 document.querySelectorAll('#speedseg button').forEach(b=>b.onclick=()=>{k=+b.dataset.k;document.querySelectorAll('#speedseg button').forEach(o=>o.setAttribute('aria-pressed',o===b))});
-function selectModel(name){const m=MODELS[name];net=new Net(m);$('chipid').textContent=`${name}_model.json · CRC-32 ${m.crc32}`;
+function selectModel(name){const m=MODELS[name];net=m.kind==='opnet'?new Eq(m):new Net(m);
+ $('chipid').textContent=m.kind==='opnet'?`opnet_rover_model.json · ${m.nodes.length}-node equation, short constants (runs on the Tang Nano 20K)`:`${name}_model.json · CRC-32 ${m.crc32}`;
  let ok=0;for(const v of m.test_vectors){const y=net.forward(v.x);if(y.every((a,i)=>a===v.y[i]))ok++}
- $('selftest').textContent=`Network self-test: ${ok}/${m.test_vectors.length} golden vectors bit-exact`;$('selftest').style.color=ok===m.test_vectors.length?'':'var(--bad)'}
-Promise.all(['maze','rover64'].map(n=>fetch(n+'_model.json').then(r=>r.json()))).then(([mz,rv])=>{MODELS.maze=mz;MODELS.rover=rv;selectModel('maze');
+ $('selftest').textContent=`${m.kind==='opnet'?'Equation':'Network'} self-test: ${ok}/${m.test_vectors.length} golden vectors bit-exact`;$('selftest').style.color=ok===m.test_vectors.length?'':'var(--bad)'}
+Promise.all(['maze','rover64','opnet_rover'].map(n=>fetch(n+'_model.json').then(r=>r.json()))).then(([mz,rv,op])=>{MODELS.maze=mz;MODELS.rover=rv;MODELS.opnet=op;
+ const pm=new URLSearchParams(location.search).get('model');const first=MODELS[pm]?pm:'maze';$('model').value=first;selectModel(first);
  const q=new URLSearchParams(location.search);if(q.get('seed')){seed=+q.get('seed');N=+(q.get('n')||6);CELL=+(q.get('cell')||1.6);$('size').value=N;$('cell').value=CELL;seg=makeMaze(N,CELL,seed);reset()}else newMaze();
  window.__sim={get rov(){return rov},tick,get done(){return done},get t(){return t},setSegs:(s,n,c)=>{seg=s;if(n){N=n;CELL=c}reset()},selectModel,pause:()=>{run=false}};
  requestAnimationFrame(loop)});

@@ -119,6 +119,11 @@ main { position: relative; display: block; }
 .fig { margin: 0; background: var(--surface); border: 1px solid var(--ink); padding: clamp(10px, 1.5vw, 16px); }
 .fig figcaption, .figcap { display: flex; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; font: 12px/1.5 var(--mono); color: var(--mut); border-top: 1px solid var(--rule); padding-top: 8px; margin-top: 10px; }
 .fig svg { display: block; width: 100%; height: auto; }
+@media (max-width: 640px) {
+  /* diagrams stay readable on phones: keep a minimum drawing width and let the figure scroll sideways */
+  .fig { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .fig svg.dg { min-width: 560px; }
+}
 .callout { font: 12px/1.5 var(--mono); color: var(--mut); }
 
 /* tables */

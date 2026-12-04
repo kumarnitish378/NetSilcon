@@ -116,7 +116,7 @@ const u = (p: string) => `${base}${p}`;
     </section>
 
     <section class="sec" aria-labelledby="maze" id="maze-sec">
-      <SecHead no="§4 Maze simulator" title="Watch it find the way out of a maze." id="maze">New: NetSilcon-64x6 with two model files. The maze model learned the right-hand rule from 16 LiDAR distances; the rover model only avoids obstacles. Same chip shape, same inputs: switch the model file and watch the difference. Generate as many new mazes as you like.</SecHead>
+      <SecHead no="§4 Maze simulator" title="Watch it find the way out of a maze." id="maze">New: NetSilcon-64x6 with two model files. The maze model learned the right-hand rule from 16 LiDAR distances; the rover model only avoids obstacles. Same chip shape, same inputs: switch the model file and watch the difference. A third option is the 39-node learned equation from NetSilcon-OpNet, with no weights at all. Generate as many new mazes as you like.</SecHead>
       <div class="simwrap" id="mazewrap">
         <button class="btn pri simload" type="button" id="mazeload">Load the maze simulator</button>
         <p class="small simnote">Loads about 190 KB (the page and both model files).</p>
@@ -125,8 +125,8 @@ const u = (p: string) => `${base}${p}`;
     </section>
 
     <section class="sec" aria-labelledby="opnet" id="opnet-sec">
-      <SecHead no="§4b Learned equation" title="A 22-line equation drives the rover." id="opnet">New: NetSilcon-OpNet learns an equation instead of a weight matrix. Race it through waypoint missions against an ArduPilot-style expert and a 22,928-parameter network, with the same integer maths as its Verilog.</SecHead>
-      <p><a class="btn pri" href={u('/netsilcon-opnet/#try')}>Open the learned-equation simulator</a> &nbsp; <a class="small" href={u('/sim/opnet_drive.html')} target="_blank" rel="noopener">or in its own tab ↗</a></p>
+      <SecHead no="§4b Learned equation" title="A 22-line equation drives the rover." id="opnet">New: NetSilcon-OpNet learns an equation instead of a weight matrix. The same equations run on the Tang Nano 20K. Race the waypoint driver against an ArduPilot-style expert and a 22,928-parameter network, or let the 39-node LiDAR equation find its way through a maze.</SecHead>
+      <p style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn pri" href={u('/netsilcon-opnet/#try')}>Waypoint race</a> <a class="btn" href={u('/sim/maze_simulator.html?model=opnet')} target="_blank" rel="noopener">LiDAR equation in a maze ↗</a></p>
     </section>
 
     <section class="sec" aria-labelledby="lm0" id="lm0-sec">

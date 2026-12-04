@@ -12,29 +12,28 @@ const ghf = (p: string) => `${SITE.githubUrl}/blob/${BR}/${DIR}${p}`;
 const M = 'M' as Basis;
 
 const drive = [
-  ['50 random missions', '50/50 · 0.462 m', '50/50 · 0.516 m', '50/50 · 0.463 m'],
-  ['50 random, 300 kg payload', '50/50 · 0.425 m', '50/50 · 0.458 m', '49/50 · 0.471 m'],
-  ['50 random, slopes ±12 % (trained ±8 %)', '50/50 · 0.411 m', '50/50 · 0.475 m', '50/50 · 0.416 m'],
-  ['50 random, 3× sensor noise', '50/50 · 0.445 m', '50/50 · 0.500 m', '50/50 · 0.444 m'],
-  ['Square 30 m, 10 starts', '10/10 · 0.592 m', '10/10 · 0.555 m', '10/10 · 0.588 m'],
-  ['Zigzag, 10 starts', '10/10 · 0.902 m', '10/10 · 0.882 m', '10/10 · 0.894 m'],
+  ['50 random missions', '50/50 · 0.462 m', '50/50 · 0.516 m', '50/50 · 0.181 m', '50/50 · 0.463 m'],
+  ['50 random, 300 kg payload', '50/50 · 0.425 m', '50/50 · 0.458 m', '50/50 · 0.164 m', '49/50 · 0.471 m'],
+  ['50 random, slopes ±12 % (trained ±8 %)', '50/50 · 0.411 m', '50/50 · 0.475 m', '50/50 · 0.159 m', '50/50 · 0.416 m'],
+  ['50 random, 3× sensor noise', '50/50 · 0.445 m', '50/50 · 0.500 m', '50/50 · 0.202 m', '50/50 · 0.444 m'],
+  ['Square 30 m, 10 starts', '10/10 · 0.592 m', '10/10 · 0.555 m', '10/10 · 0.228 m', '10/10 · 0.588 m'],
+  ['Zigzag, 10 starts', '10/10 · 0.902 m', '10/10 · 0.882 m', '10/10 · 0.277 m', '10/10 · 0.894 m'],
 ];
 const lidar = [
-  ['4 worlds × 20 starts, supervisor on', '0 · 0 · 47.7 m', '0 · 0 · 46.9 m', '6 · 0 · 33.0 m'],
-  ['40 unseen worlds, supervisor on', '0 · 0 · 38.2 m', '0 · 1 · 37.9 m', '0 · 0 · 31.3 m'],
-  ['4 worlds × 20 starts, supervisor off', '0 · 52 · 26.2 m', '0 · 68 · 13.0 m', '0 · 80 · 3.8 m'],
+  ['4 worlds × 20 starts, supervisor on', '0 · 0 · 47.7 m', '0 · 0 · 46.9 m', '6 · 0 · 33.0 m', '0 · 0 · 33.0 m'],
+  ['40 unseen worlds, supervisor on', '0 · 0 · 38.2 m', '0 · 1 · 37.9 m', '0 · 0 · 31.3 m', '0 · 0 · 30.5 m'],
+  ['4 worlds × 20 starts, supervisor off', '0 · 52 · 26.2 m', '0 · 68 · 13.0 m', '0 · 80 · 3.8 m', 'not run'],
 ];
 const program = [
-  'n8  = (5.838*e - 0.048) * (-2.967*v + 1.442)',
-  'n11 = (-1.338*verr_i - 0.186) + (2.312*v - 0.255)',
-  'n28 = min(0.015*psi + 0.183, 3.208*vdes - 0.842)',
-  'n35 = (2.218*e + 0.024) + (1.771*psi - 0.013)',
-  'n40 = min(-2.116*psi + 0.076, 5.024*vdes - 0.174)',
-  'n42 = (4.867*n35 + 0.154) + (4.103*n35 - 0.100)',
-  'n81 = max(-1.822*n11 - 0.585, 2.176*slope + 0.410)',
+  'n35 = (2.108*e + 0.026) + (1.736*psi - 0.011)',
+  'n42 = (4.500*n35 + 0.156) + (3.750*n35 - 0.098)',
+  'n8  = (5.953*e + 0.021) * (-2.977*v + 1.460)',
+  'n40 = min(-2.108*psi + 0.092, 4.961*vdes - 0.274)',
+  'n36 = (2.977*v - 0.122) + (-0.868*verr_i - 0.108)',
+  'n81 = max(-1.750*n11 - 0.621, 2.108*slope + 0.398)',
   '…    (22 node lines in total)',
-  'steer = clip(-0.404*e + 0.586*n40 - 0.243*n42 - 0.296*n74 + … , -1, 1)',
-  'thr   = clip(-0.259*n36 + 0.190*n57 + 0.269*n81 - 0.142*n55 + … , -1, 1)',
+  'steer = clip(-0.372*e + 0.562*n40 - 0.219*n42 - 0.266*n74 + … , -1, 1)',
+  'thr   = clip(-0.252*n36 + 0.219*n57 + 0.281*n81 - 0.188*n30 + … , -1, 1)',
 ];
 const faq = [
   { q: 'Can a neural network learn an equation instead of weights and biases?', a: 'Yes. In an operator network every node learns which maths operation it is (add, multiply, min or max), which two signals feed it and four constants, and the outputs are short sums of a few nodes. After training it is frozen into a short program, one line per node. Related methods are symbolic regression, EQL equation-learner networks and Kolmogorov-Arnold networks. NetSilcon-OpNet trains it the same way as the logic gate networks: soft choices first, then hard ones.' },
@@ -86,61 +85,56 @@ const faq = [
   </section>
 
   <section class="sec" aria-labelledby="eq">
-    <SecHead no="§2 The equation" title="The whole driver is 22 lines." id="eq">This is the trained waypoint driver. Inputs: cross-track error e, heading error psi, speed v, target speed vdes, the integral of the speed error verr_i and the road slope. Outputs: steering and throttle. Every line is one node of the hardware.</SecHead>
+    <SecHead no="§2 The equation" title="The whole driver is 22 lines." id="eq">This is the waypoint driver that runs on the board. Inputs: cross-track error e, heading error psi, speed v, target speed vdes, the integral of the speed error verr_i and the road slope. Outputs: steering and throttle. Every line is one node of the hardware, and every constant is at most two powers of two (4.500 = 4 + ½, 3.750 = 4 − ¼), so it multiplies with one shift and one add.</SecHead>
     <pre><code>{program.join('\n')}</code></pre>
-    <p class="small">Full program: <a href={ghf('models/drive/drive_opnet.json')} rel="noopener">models/drive/drive_opnet.json</a>. It is readable, but it is not the expert's formula: training found its own approximation, mostly products of shifted inputs, instead of the expert's L1 geometry and PI law.</p>
+    <p class="small">Full program: <a href={ghf('models/drive/drive_opnet_k2.json')} rel="noopener">models/drive/drive_opnet_k2.json</a> (first version with full-length constants: <a href={ghf('models/drive/drive_opnet.json')} rel="noopener">drive_opnet.json</a>). It is readable, but it is not the expert's formula: training found its own approximation, mostly products of shifted inputs, instead of the expert's L1 geometry and PI law.</p>
   </section>
 
   <section class="sec" aria-labelledby="drive">
-    <SecHead no="§3 Waypoint driving" title="As good as the expert, within a few centimetres." id="drive">An Ackermann rover with a 0.8 m wheelbase, 100 to 300 kg and slopes, driving waypoint missions it never saw. All three drivers learned from, or are, the same ArduPilot-Rover-style controller: L1 steering and speed PI. Each cell: missions finished · mean cross-track error.</SecHead>
+    <SecHead no="§3 Waypoint driving" title="Every mission finished, the board version holds the line tightest." id="drive">An Ackermann rover with a 0.8 m wheelbase, 100 to 300 kg and slopes, driving waypoint missions it never saw. The learned drivers all learned from the same ArduPilot-Rover-style controller: L1 steering and speed PI. Each cell: missions finished · mean cross-track error.</SecHead>
     <div class="tbl-wrap">
       <table class="stack">
-        <thead><tr><th>Test (seeds never used in training)</th><th>Expert</th><th>Equation, 22 nodes</th><th>64x6 network, 22,928 params</th></tr></thead>
+        <thead><tr><th>Test (seeds never used in training)</th><th>Expert</th><th>Equation v1</th><th>Board equation</th><th>64x6 network</th></tr></thead>
         <tbody>
-          {drive.map((r) => <tr><td data-l="Test">{r[0]}</td><td data-l="Expert" class="num">{r[1]}</td><td data-l="Equation" class="num"><b>{r[2]}</b></td><td data-l="64x6" class="num">{r[3]}</td></tr>)}
+          {drive.map((r) => <tr><td data-l="Test">{r[0]}</td><td data-l="Expert" class="num">{r[1]}</td><td data-l="Equation v1" class="num">{r[2]}</td><td data-l="Board equation" class="num"><b>{r[3]}</b></td><td data-l="64x6 network" class="num">{r[4]}</td></tr>)}
         </tbody>
       </table>
     </div>
-    <p class="small">All <Tag b="M" /> in Python simulation, from <a href={ghf('results/results_drive.txt')} rel="noopener">results/results_drive.txt</a>. The equation and the network both use their exact integer maths. Speed error stayed within 0.012 m/s of the expert in every test.</p>
+    <p class="small">All <Tag b="M" /> in Python simulation, from <a href={ghf('results/results_drive.txt')} rel="noopener">results/results_drive.txt</a>. The equation and the network both use their exact integer maths. The board equation (short constants, re-tuned) is a stiffer controller than its teacher: it tracks 2.6× tighter but moves the steering about 57 % more per step.</p>
   </section>
 
   <section class="sec" aria-labelledby="lidar">
-    <SecHead no="§4 Where it fails" title="Obstacle avoidance needs the network." id="lidar">The same method on the NetSilcon-64x6 rover task: 16 LiDAR sectors to speed and steering, with the same teacher, data and tests. Each cell: crashes · stuck drives · average distance in 120 s, with the safety stop on.</SecHead>
+    <SecHead no="§4 Where it is weaker" title="Obstacle avoidance: safe, but slower than the network." id="lidar">The same method on the NetSilcon-64x6 rover task: 16 LiDAR sectors to speed and steering, with the same teacher, data and tests. Each cell: crashes · stuck drives · average distance in 120 s, with the safety stop on.</SecHead>
     <div class="tbl-wrap">
       <table class="stack">
-        <thead><tr><th>Test</th><th>Teacher rules</th><th>64x6 network</th><th>Equation, 39 nodes</th></tr></thead>
+        <thead><tr><th>Test</th><th>Teacher rules</th><th>64x6 network</th><th>Equation v1</th><th>Board equation</th></tr></thead>
         <tbody>
-          {lidar.map((r) => <tr><td data-l="Test">{r[0]}</td><td data-l="Teacher" class="num">{r[1]}</td><td data-l="64x6" class="num">{r[2]}</td><td data-l="Equation" class="num"><b>{r[3]}</b></td></tr>)}
+          {lidar.map((r) => <tr><td data-l="Test">{r[0]}</td><td data-l="Teacher" class="num">{r[1]}</td><td data-l="64x6 network" class="num">{r[2]}</td><td data-l="Equation v1" class="num">{r[3]}</td><td data-l="Board equation" class="num"><b>{r[4]}</b></td></tr>)}
         </tbody>
       </table>
     </div>
-    <p class="small">All <Tag b="M" /> from <a href={ghf('results/results_rover_opnet.txt')} rel="noopener">results/results_rover_opnet.txt</a>. Action agreement with the teacher: 33.4 % for the equation, 89.8 % for the int8 network. All 6 crashes were in the corner_trap world. The teacher's steering picks the best gap out of 8 directions; that is a decision, not a smooth law, and a short equation does not capture it. The speed part was learned well: the first version found the teacher's "clearance ahead = min(S07, S08)" by itself.</p>
+    <p class="small">All <Tag b="M" /> from <a href={ghf('results/results_rover_opnet.txt')} rel="noopener">results/results_rover_opnet.txt</a>. Action agreement with the teacher: 33.4 % for the equation, 89.8 % for the int8 network. All 6 crashes of the first version were in the corner_trap world; the board version had none, but it still covers about 30 % less ground than the network. The teacher's steering picks the best gap out of 8 directions; that is a decision, not a smooth law, and a short equation does not capture it. The speed part was learned well: the first version found the teacher's "clearance ahead = min(S07, S08)" by itself.</p>
   </section>
 
   <section class="sec" aria-labelledby="hw">
     <SecHead no="§5 On the chip" title="Both equations on one board, bit-exact." id="hw">A generator turns each equation into a combinational module with every wire sized from a proven value bound. With short constants both equations sit side by side behind the USB UART on one Tang Nano 20K.</SecHead>
-    <div class="tbl-wrap">
-      <table class="stack">
-        <tbody>
-          <tr><th scope="row">Icarus Verilog, 1,000 golden + 20,000 random vectors</th><td><b>21,000 / 21,000 bit-exact</b> for each equation <Tag b="M" /></td></tr>
-          <tr><th scope="row">Mutation test</th><td>drive 6 / 6 deliberate bugs caught, LiDAR 5 / 5 <Tag b="M" /></td></tr>
-          <tr><th scope="row">Drive datapath (before synthesis)</th><td>11 multipliers (at most 15 × 15 bit), 59 constant multiplies, 124 adders, 43 comparators, no memory</td></tr>
-          <tr><th scope="row">First board run, full constants</th><td>drive equation alone: 3,000 / 3,000 vectors, 4,319 driving decisions, 0 mismatches; but both equations together needed 174 % of the logic <Tag b="M" /></td></tr>
-          <tr><th scope="row">Short constants</th><td>every scale constant rounded to at most 2 powers of two (a shift and an add), then tuned again: both equations now fit together <Tag b="M" /></td></tr>
-          <tr><th scope="row">Gowin EDA, both equations + UART</th><td><b>37 % logic</b> (5,130 LUT, 2,513 ALU), 321 registers, 14.5 / 24 DSP, no block RAM; one pass 80 logic levels, 13.6 MHz (the board waits 16 clocks at 27 MHz) <Tag b="M" /></td></tr>
-          <tr><th scope="row">On the Tang Nano 20K, 3 Dec 2026</th><td>6,000 / 6,000 vectors bit-exact; the board drove 6 waypoint missions and 4 LiDAR drives: <b>9,082 decisions, 0 mismatches</b>, every run identical to Python <Tag b="M" /></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <dl class="kv">
+      <div><dt>Icarus Verilog, 1,000 golden + 20,000 random vectors</dt><dd><b>21,000 / 21,000 bit-exact</b> for each equation <Tag b="M" /></dd></div>
+      <div><dt>Mutation test</dt><dd>drive 6 / 6 deliberate bugs caught, LiDAR 5 / 5 <Tag b="M" /></dd></div>
+      <div><dt>First board run, full constants</dt><dd>drive equation alone: 3,000 / 3,000 vectors, 4,319 driving decisions, 0 mismatches; both equations together needed 174 % of the logic <Tag b="M" /></dd></div>
+      <div><dt>Short constants</dt><dd>every scale constant rounded to at most 2 powers of two (one shift and one add), then tuned again: both equations now fit together <Tag b="M" /></dd></div>
+      <div><dt>Gowin EDA, both equations + UART</dt><dd><b>37 % logic</b> (5,130 LUT, 2,513 ALU), 321 registers, 14.5 / 24 DSP, no block RAM; one pass 80 logic levels, 13.6 MHz (the board waits 16 clocks at 27 MHz) <Tag b="M" /></dd></div>
+      <div><dt>On the Tang Nano 20K, 3 Dec 2026</dt><dd>6,000 / 6,000 vectors bit-exact; the board drove 6 waypoint missions and 4 LiDAR drives: <b>9,082 decisions, 0 mismatches</b>, every run identical to Python <Tag b="M" /></dd></div>
+    </dl>
   </section>
 
   <section class="sec pg" aria-labelledby="try" id="try">
-    <SecHead no="§6 Try it" title="Race the equation against the expert." id="try">The simulator runs the equation with the same integer maths as the Verilog and first checks it against all 1,000 golden vectors. Pick a mission, change the payload, the slope or the sensor noise, and watch the three paths.</SecHead>
+    <SecHead no="§6 Try it" title="Race the equation against the expert." id="try">The simulator runs the board equation and the first version with the same integer maths as the Verilog, and first checks both against their golden vectors. Pick a mission, change the payload, the slope or the sensor noise, and watch the paths. The LiDAR equation drives in the maze simulator.</SecHead>
     <div class="simwrap" id="opwrap">
       <button class="btn pri simload" type="button" id="opload">Load the rover simulator</button>
-      <p class="small simnote">Loads about 210 KB (the page and both model files).</p>
+      <p class="small simnote">Loads about 260 KB (the page and the model files).</p>
     </div>
-    <p class="small" style="margin-top:10px"><a href={u('/sim/opnet_drive.html')} target="_blank" rel="noopener">Open the simulator in its own tab ↗</a></p>
+    <p class="small" style="margin-top:10px"><a href={u('/sim/opnet_drive.html')} target="_blank" rel="noopener">Open the simulator in its own tab ↗</a> · <a href={u('/sim/maze_simulator.html?model=opnet')} target="_blank" rel="noopener">The 39-node LiDAR equation in a maze ↗</a></p>
 <pre><code>git clone -b {BR} https://github.com/kumarnitish378/NetSilcon-FPGA.git
 cd NetSilcon-FPGA/NetSilcon-Models/NetSilcon-OpNet
 python3 python/train_drive.py                                   # learn the equation (about 1 hour, 2 cores)
@@ -152,9 +146,9 @@ bash fpga/scripts/run_sim_top.sh                                # board top over
   <section class="sec" aria-labelledby="limits">
     <SecHead no="§7 Limits" title="What it does not do yet." id="limits" />
     <ul class="lim prose">
-      <li>The board ran hardware-in-the-loop with simulated rovers; there is no real rover yet. The browser simulator uses the first (full-constant) drive equation.</li>
+      <li>The board ran hardware-in-the-loop with simulated rovers; there is no real rover yet.</li>
       <li>The short-constant drive equation is a stiffer controller than its teacher: it tracks the line 2.6× tighter (0.181 m) but moves the steering 57 % more per step. A real actuator would need checking.</li>
-      <li>Good for compact control laws, poor for decisions between many alternatives (LiDAR obstacle avoidance).</li>
+      <li>Good for compact control laws, weaker for decisions between many alternatives: in the 64x6 maze test the LiDAR equation found the exit in 32 of 80 mazes with 6 crashes (rover network 38 with 1, maze network 72 with 0).</li>
       <li>The integral of the speed error, and the LiDAR supervisor and safety stop, are computed outside the equation.</li>
       <li>A new job needs a new equation, so new Verilog and a new bitstream, like the logic gate networks.</li>
     </ul>
@@ -172,6 +166,13 @@ bash fpga/scripts/run_sim_top.sh                                # board top over
   if (location.hash === '#try') load();
 </script>
 <style>
+  .kv { margin: 0; border-top: 1px solid var(--ink); }
+  .kv div { display: grid; grid-template-columns: minmax(10em, 17em) minmax(0, 1fr); gap: 6px 20px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .kv dt { font: 500 13px/1.5 var(--mono); color: var(--mut); }
+  .kv dd { margin: 0; }
+  @media (max-width: 640px) { .kv div { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+  pre { font-size: 13px; }
+  @media (max-width: 640px) { pre { font-size: 11.5px; } }
   .simwrap { border: 1px solid var(--ink); background: var(--surface); min-height: 220px; display: grid; place-items: center; align-content: center; gap: 10px; padding: 20px; text-align: center; }
   .simwrap.loaded { padding: 0; display: block; height: min(86vh, 900px); min-height: 640px; }
   .simwrap :global(iframe) { width: 100%; height: 100%; border: 0; display: block; }
