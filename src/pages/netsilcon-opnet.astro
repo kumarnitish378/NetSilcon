@@ -39,7 +39,8 @@ const faq = [
   { q: 'Can a neural network learn an equation instead of weights and biases?', a: 'Yes. In an operator network every node learns which maths operation it is (add, multiply, min or max), which two signals feed it and four constants, and the outputs are short sums of a few nodes. After training it is frozen into a short program, one line per node. Related methods are symbolic regression, EQL equation-learner networks and Kolmogorov-Arnold networks. NetSilcon-OpNet trains it the same way as the logic gate networks: soft choices first, then hard ones.' },
   { q: 'How is this different from a logic gate network?', a: 'A logic gate network learns which 2-input gate each node is and works on bits. An operator network learns which arithmetic operation each node is and works on fixed-point numbers. Both are frozen into Verilog after training, so the circuit is the model and there is no weight memory.' },
   { q: 'Is the learned equation as good as a neural network?', a: 'It depends on the task. For waypoint driving, a compact control law, the 22-node equation finished all 220 unseen test missions with a mean cross-track error of 0.516 m, against 0.462 m for an ArduPilot-Rover-style expert and 0.463 m for a 22,928-parameter network. For LiDAR obstacle avoidance, which means picking the best gap out of 8, a 39-node equation had 6 crashes in 80 drives where the network had none.' },
-  { q: 'What does the equation cost in hardware?', a: 'The drive equation becomes a fixed datapath with 11 general multipliers of at most 15 x 15 bits, 59 constant multiplies, 124 adders and 43 comparators, and no weight memory. These counts come from the Verilog generator before synthesis; the Gowin EDA build has not been done yet.' },
+  { q: 'What does the equation cost in hardware?', a: 'The drive equation becomes a fixed datapath with 11 general multipliers of at most 15 x 15 bits, 59 constant multiplies, 124 adders and 43 comparators, and no weight memory. With constants of at most two powers of two, Gowin EDA placed both equations together in 37 % of the Tang Nano 20K logic with no block RAM. The loadable engine, which runs either equation as a program, uses 13 % logic, 8 block RAMs and 3 DSP blocks.' },
+  { q: 'Do I need a new bitstream for every equation?', a: 'Not with the loadable engine. It is one fixed bitstream that runs an equation as a small program: a compiler turns the equation into instructions (43 for the drive equation, 68 for the LiDAR one), the PC uploads them over USB with a CRC-32, and the engine runs them with the same integer maths. On 4 December 2026 the board ran both programs bit-exact on 7,500 vectors and 9,082 driving decisions. It only takes equations whose constants are at most two powers of two.' },
   { q: 'Has it run on the Tang Nano 20K?', a: 'Yes, both equations, side by side on one board. With full-length constants they needed 174 % of the logic, so every constant was rounded to at most two powers of two and tuned again. Then the pair used 37 % of the logic and no block RAM. On 3 December 2026 the board matched Python on 6,000 of 6,000 vectors and drove the simulated rovers for 9,082 decisions with 0 mismatches.' },
   { q: 'Can I see the equation drive?', a: 'Yes. The browser simulator on this page runs the equation with the same integer maths as the Verilog and checks it against all 1,000 golden vectors first. You can race it against the expert and the 64x6 network, and change the payload, the slope and the sensor noise.' },
 ];
@@ -47,16 +48,16 @@ const faq = [
 <Engine
   path="/netsilcon-opnet/" name="NetSilcon-OpNet" crumb="Lab · NetSilcon-OpNet"
   fullTitle="NetSilcon-OpNet: a neural network that learns an equation instead of weights, for FPGA"
-  description="Operator networks learn which maths operation each node is (add, multiply, min, max) instead of a weight matrix. A 22-node learned equation drives a simulated rover about as well as a 22,928-parameter network, bit-exact in Verilog, no weight memory."
-  docline="NetSilcon-OpNet · both equations on the board · 3 Dec 2026"
+  description="Operator networks learn which maths operation each node is (add, multiply, min, max) instead of a weight matrix. A 22-node learned equation drives a simulated rover about as well as a 22,928-parameter network, bit-exact on the Tang Nano 20K, and a loadable engine that runs any short equation uploaded over USB."
+  docline="NetSilcon-OpNet · loadable equation engine on the board · 4 Dec 2026"
   lede="Learn the equation, not the weights. Every node of an operator network learns which maths operation it is, which two signals feed it and four constants. After training it freezes into a short program, readable line by line, and into a fixed Verilog datapath with no weight memory. It is the logic gate network idea, one level up: from bits to numbers."
   codeUrl={gh()} codeDesc="Operator networks (learned equations) for FPGA: each node learns add, multiply, min or max plus its sources and constants, trained in numpy, frozen into a fixed-point Verilog datapath and verified bit-exact in Icarus Verilog for the Tang Nano 20K."
-  keywords={['operator network', 'neural network learns equation', 'learned equation FPGA', 'symbolic regression FPGA', 'equation learner network', 'learned control law', 'rover controller FPGA', 'weightless neural network', 'Tang Nano 20K']}
+  keywords={['operator network', 'neural network learns equation', 'learned equation FPGA', 'symbolic regression FPGA', 'equation learner network', 'learned control law', 'rover controller FPGA', 'weightless neural network', 'loadable equation engine', 'Tang Nano 20K']}
   buttons={[{ href: '#try', label: 'Drive it in your browser', pri: true }, { href: gh(), label: 'Code and results on GitHub', ext: true }]}
-  proofNote="Driving results from Python simulation; the drive equation also ran on the Tang Nano 20K, bit-exact. Every number comes from a results file or log in the repository."
-  status={[{ label: 'Both equations', state: 'Available', note: 'Together on one Tang Nano 20K with short constants: 37 % logic, 0 mismatches.' }, { label: 'Real rover', state: 'Planned', note: 'So far the board drives simulated rovers.' }]}
+  proofNote="Driving results from Python simulation; both equations ran on the Tang Nano 20K, hard-wired and as uploaded programs, bit-exact. Every number comes from a results file or log in the repository."
+  status={[{ label: 'Both equations', state: 'Available', note: 'Together on one Tang Nano 20K with short constants: 37 % logic, 0 mismatches.' }, { label: 'Loadable engine', state: 'Available', note: 'One bitstream runs either equation as an uploaded program: 13 % logic, 44 MHz, 0 mismatches.' }, { label: 'Real rover', state: 'Planned', note: 'So far the board drives simulated rovers.' }]}
   proof={[{ value: 22, unit: '', label: 'nodes in the drive equation, about 106 constants', basis: M }, { value: 220, unit: '', label: 'unseen test missions, all finished', basis: M }, { value: 22928, unit: '', label: 'parameters in the network it matches', basis: M, sep: true }, { value: 9082, unit: '', label: 'driving decisions made on the FPGA, 0 mismatches', basis: M, sep: true }]}
-  faq={faq} faqNo="§8 FAQ"
+  faq={faq} faqNo="§9 FAQ"
 >
   <section class="sec" aria-labelledby="how">
     <SecHead no="§1 How it computes" title="Every node picks its own operation." id="how">A node takes two signals, scales and shifts each one, and combines them with the operation it learned. The outputs are short sums of a few nodes. Training starts with soft mixes of every choice and ends with one hard choice per node.</SecHead>
@@ -128,8 +129,30 @@ const faq = [
     </dl>
   </section>
 
+  <section class="sec" aria-labelledby="engine">
+    <SecHead no="§6 Loadable engine" title="One bitstream, any short equation, uploaded over USB." id="engine">The hard-wired versions need a new bitstream for every new equation. The loadable engine is fixed hardware that runs an equation as a small program: a compiler turns the equation into instructions, the PC uploads them over the UART, and the engine executes them one by one with the same integer maths. Fixed chip, uploadable model, the original NetSilcon idea.</SecHead>
+<pre><code>{`# compiler disassembly, drive_opnet_k2 (43 instructions, 516 bytes)
+ 0 MUL    r8   r0*(-2^4 +2^6)+21 , r2*(+2^3 -2^5)+1495
+ 1 ADD    r11  r4*(+2^2 -2^4)-174 , r2*(+2^1 +2^4)-244
+   ...
+22 ACCSET r0   -14
+23 ACCADD r0   r0*(+2^0 -2^2)
+   ...
+41 EMIT   r1
+42 END
+# scales are in raw sensor-code units; every scale is at most two powers of two`}</code></pre>
+    <dl class="kv">
+      <div><dt>Programs</dt><dd>drive 43 instructions (516 bytes, CRC-32 82AEFE6E), LiDAR 68 instructions (816 bytes, CRC-32 9D20D489); each 21,000 / 21,000 vectors identical to the integer model. Full-constant equations are refused. <Tag b="M" /></dd></div>
+      <div><dt>Engine</dt><dd>96-bit instructions (add, multiply, min, max, accumulate, emit), 4 program slots × 256 instructions in block RAM, 6 clocks per instruction; each upload carries a CRC-32 and a damaged upload is refused</dd></div>
+      <div><dt>Icarus Verilog</dt><dd>320 runs over the UART with both programs uploaded at run time: PASS; mutation test 9 / 9 deliberate bugs caught <Tag b="M" /></dd></div>
+      <div><dt>Gowin EDA</dt><dd><b>13 % logic</b> (2,571 / 20,736), 886 registers, 8 / 46 block RAM, 3 / 24 DSP; <b>Fmax 44.0 MHz</b>, meets the 27 MHz clock (the hard-wired pair: 37 % logic, 13.6 MHz). Power estimate 162 mW, not measured. <Tag b="M" /></dd></div>
+      <div><dt>On the Tang Nano 20K, 4 Dec 2026</dt><dd>both programs uploaded in under 0.1 s each; 7,500 / 7,500 vectors bit-exact; the board drove 6 waypoint missions and 4 LiDAR drives: <b>9,082 decisions, 0 mismatches</b>; the LiDAR program was then loaded into the drive slot without reflashing <Tag b="M" /></dd></div>
+      <div><dt>Speed</dt><dd>one inference 9.5 µs (drive, 256 clocks) and 15.0 µs (LiDAR, 406 clocks) at 27 MHz; the hard-wired pair needs under 1 µs, but uses three times the logic <Tag b="M" /></dd></div>
+    </dl>
+  </section>
+
   <section class="sec pg" aria-labelledby="try" id="try">
-    <SecHead no="§6 Try it" title="Race the equation against the expert." id="try">The simulator runs the board equation and the first version with the same integer maths as the Verilog, and first checks both against their golden vectors. Pick a mission, change the payload, the slope or the sensor noise, and watch the paths. The LiDAR equation drives in the maze simulator.</SecHead>
+    <SecHead no="§7 Try it" title="Race the equation against the expert." id="try">The simulator runs the board equation and the first version with the same integer maths as the Verilog, and first checks both against their golden vectors. Pick a mission, change the payload, the slope or the sensor noise, and watch the paths. The LiDAR equation drives in the maze simulator.</SecHead>
     <div class="simwrap" id="opwrap">
       <button class="btn pri simload" type="button" id="opload">Load the rover simulator</button>
       <p class="small simnote">Loads about 260 KB (the page and the model files).</p>
@@ -140,17 +163,19 @@ cd NetSilcon-FPGA/NetSilcon-Models/NetSilcon-OpNet
 python3 python/train_drive.py                                   # learn the equation (about 1 hour, 2 cores)
 bash fpga/scripts/run_sim.sh models/drive/drive_opnet.json      # Verilog, 21,000 vectors bit-exact
 bash fpga/scripts/mutation_test.sh models/drive/drive_opnet.json
-bash fpga/scripts/run_sim_top.sh                                # board top over the UART</code></pre>
+bash fpga/scripts/run_sim_top.sh                                # board top over the UART
+python3 python/engine_compile.py models/drive/drive_opnet_k2.json   # equation to engine program
+bash fpga/scripts/run_engine_sim.sh                             # loadable engine, 320 runs</code></pre>
   </section>
 
   <section class="sec" aria-labelledby="limits">
-    <SecHead no="§7 Limits" title="What it does not do yet." id="limits" />
+    <SecHead no="§8 Limits" title="What it does not do yet." id="limits" />
     <ul class="lim prose">
       <li>The board ran hardware-in-the-loop with simulated rovers; there is no real rover yet.</li>
       <li>The short-constant drive equation is a stiffer controller than its teacher: it tracks the line 2.6× tighter (0.181 m) but moves the steering 57 % more per step. A real actuator would need checking.</li>
       <li>Good for compact control laws, weaker for decisions between many alternatives: in the 64x6 maze test the LiDAR equation found the exit in 32 of 80 mazes with 6 crashes (rover network 38 with 1, maze network 72 with 0).</li>
       <li>The integral of the speed error, and the LiDAR supervisor and safety stop, are computed outside the equation.</li>
-      <li>A new job needs a new equation, so new Verilog and a new bitstream, like the logic gate networks.</li>
+      <li>The hard-wired designs need a new bitstream per equation. The loadable engine does not, but it only takes short-constant equations (up to 256 instructions, 16 inputs, 4 outputs) and runs them in sequence.</li>
     </ul>
     <p class="more"><a href={u('/netsilcon-lgn/')}>Logic gate networks: learning the circuit →</a> &nbsp; <a href={u('/lab/')}>All Lab engines →</a></p>
   </section>

@@ -1,0 +1,29 @@
+---
+title: "One bitstream, any short equation: the learned equations become programs"
+description: "The NetSilcon-OpNet equations no longer need their own bitstream. A small engine on the Tang Nano 20K runs them as programs uploaded over USB: 13 % logic, 44 MHz, and 9,082 driving decisions with 0 mismatches."
+date: 2026-12-04
+order: 10
+---
+
+The learned equations from [NetSilcon-OpNet](/netsilcon-opnet/) had one weak point. Each equation was turned into its own circuit, so a new equation meant new Verilog and a new bitstream. That is the opposite of the NetSilcon idea, where the chip stays the same and only the model changes.
+
+So the equation now becomes a **program**. A small compiler turns each line of the equation into one instruction: add, multiply, min or max of two scaled signals, then a few accumulate steps for the outputs. The PC sends the program over USB, and a fixed engine on the FPGA runs it with exactly the same integer maths as before.
+
+| | Hard-wired, both equations | Loadable engine |
+|---|---|---|
+| New equation needs | a new bitstream | a 0.1 s upload |
+| Logic on the Tang Nano 20K | 37 % | **13 %** |
+| Clock | 13.6 MHz, multi-clock wait | **44.0 MHz**, meets 27 MHz |
+| One inference | under 1 µs | 9.5 µs (drive), 15.0 µs (LiDAR) |
+
+The drive equation became 43 instructions (516 bytes) and the LiDAR equation 68 instructions (816 bytes). Every upload carries a CRC-32, and a damaged upload is refused instead of run.
+
+## On the board
+
+On 4 December 2026 both programs were uploaded to one Tang Nano 20K. They matched Python on 7,500 of 7,500 test vectors. Then the board drove the simulated rovers: 6 waypoint missions and 4 LiDAR worlds, **9,082 decisions with 0 mismatches**. At the end the LiDAR program was loaded into the drive program's slot and checked again, with no reflashing.
+
+## The catch
+
+The engine only takes equations whose constants are at most two powers of two. That is what makes each multiply one shift and one add. The first full-constant equations are refused by the compiler. The engine is also sequential: it is slower than the hard-wired circuit, though both are far faster than the USB link used in the test. The power figure (162 mW) is Gowin's estimate, not a measurement, and the rovers are still simulated.
+
+The code and logs are on the [netsilcon-opnet branch](https://github.com/kumarnitish378/NetSilcon-FPGA/tree/netsilcon-opnet/NetSilcon-Models/NetSilcon-OpNet).

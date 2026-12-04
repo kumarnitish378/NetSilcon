@@ -81,6 +81,7 @@ const engines = [
       ['LiDAR obstacle avoidance', '39-node equation: 6 / 80 crashes and 33.0 m per drive, against 0 / 80 and 46.9 m for the 64x6 network', 'M'],
       ['Verilog', 'both equations 21,000 / 21,000 vectors bit-exact in Icarus; mutation tests 6 / 6 and 5 / 5 caught', 'M'],
       ['On the Tang Nano 20K', 'both equations on one board (constants of at most 2 powers of two): 37 % logic, no block RAM; 6,000 vectors and 9,082 driving decisions, 0 mismatches', 'M'],
+      ['Loadable engine', 'one fixed bitstream runs either equation as a program uploaded over USB (43 and 68 instructions): 13 % logic, Fmax 44 MHz, 9,082 driving decisions, 0 mismatches', 'M'],
     ],
     limits: [
       'With full-length constants the two equations needed 174 % of the logic; the short-constant drive equation steers 57 % more actively than its teacher.',
