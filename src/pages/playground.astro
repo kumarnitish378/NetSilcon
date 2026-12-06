@@ -129,6 +129,11 @@ const u = (p: string) => `${base}${p}`;
       <p style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn pri" href={u('/netsilcon-opnet/#try')}>Waypoint race</a> <a class="btn" href={u('/sim/maze_simulator.html?model=opnet')} target="_blank" rel="noopener">LiDAR equation in a maze ↗</a></p>
     </section>
 
+    <section class="sec" aria-labelledby="rv96p" id="rv96-sec">
+      <SecHead no="§4c 96-lane planner" title="Will your network fit on 96 lanes?" id="rv96p">New: NetSilcon-RV96 puts a small RISC-V core next to a 96-lane int8 array and runs any network as a list of tiles. Type the layer sizes and see the tiles, the weight memory and the clock count, the same way the firmware plans them.</SecHead>
+      <p style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn pri" href={u('/netsilcon-rv96/#try')}>Open the planner</a></p>
+    </section>
+
     <section class="sec" aria-labelledby="lm0" id="lm0-sec">
       <SecHead no="§5 Language model" title="Chat with the chip's language model." id="lm0">New: NetSilcon-LM-0 is a 27,834-parameter character-level language model for the same Tang Nano 20K, made for one machine (a pump controller). It writes its answer one character at a time. On the real board, 14 of 14 test answers were identical to this browser copy, character for character.</SecHead>
       <div class="simwrap" id="lmwrap">

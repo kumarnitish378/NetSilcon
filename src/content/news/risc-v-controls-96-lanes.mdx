@@ -1,0 +1,30 @@
+---
+title: "A RISC-V core and 96 lanes: the network shape comes from the model"
+description: "NetSilcon-RV96 pairs a small PicoRV32 RISC-V core with a 96-lane int8 array. One bitstream runs a rover controller, a language model and layers wider than the array, bit-exact in simulation."
+date: 2026-12-06
+order: 11
+---
+
+Every NetSilcon engine so far had its network shape built into the hardware. NetSilcon-64x6, for example, is always 16 → 64×6 → 16, and its sequencer is hard-wired for that shape. [NetSilcon-RV96](/netsilcon-rv96/) asks a simple question: how much compute fits on the Tang Nano 20K if the lanes do only the maths, and one small processor does all the deciding?
+
+The answer is **96 lanes**: one per int8 multiplier on the chip. A neural network does the same multiply-add on many numbers at once, so the lanes don't need their own control. They share one: a **PicoRV32**, a small open RISC-V core, running firmware written in C. It never multiplies. It receives a model over the UART, writes each neuron's weights into its lane's memory, and then issues **tiles**: "96 neurons, read this input vector, write your results here".
+
+Because the controller is a program, the network shape comes from the model file. In simulation one bitstream ran:
+
+| Model | Shape | Result |
+|---|---|---|
+| Rover controller from NetSilcon-64x6 | 16 → 64×6 → 16 | golden vectors bit-exact, 60 µs per inference |
+| NetSilcon-LM-0 language model | 256 → 64 → 64 → 64 → 42 | answers written on the chip, identical to Python |
+| Test model | 24 → 96 → 160 → 64 → 12 | bit-exact, the 160-wide layer split into two tiles |
+
+For the language model the CPU does the work around the network too: it looks up the embedding of each character, keeps the 32-character context and picks the next character from the array's argmax.
+
+## How it was checked
+
+A Python reference, the 96-lane array alone on 300 random tiles, and the whole system in Verilator: the RISC-V core running the real firmware, commands sent over the serial line five times faster than the real UART. 73 of 73 commands were answered correctly, and 14 of 14 deliberately planted bugs were caught. Open-source synthesis fits the design into the Tang Nano 20K, using all 96 multipliers and 33 of 46 block RAMs.
+
+## The trade
+
+Flexibility costs speed. The rover model takes 1,622 clocks here against 447 on the hard-wired 64x6, because the firmware issues every tile. It's still far faster than the serial link. And it hasn't run on the real board yet: the Gowin build and the board test are next.
+
+You can plan your own network on 96 lanes in the [planner](/netsilcon-rv96/#try). The code is on the [netsilcon-rv96 branch](https://github.com/kumarnitish378/NetSilcon-FPGA/tree/netsilcon-rv96/NetSilcon-Models/NetSilcon-RV96).

@@ -1,0 +1,202 @@
+---
+import Engine from '../layouts/Engine.astro';
+import SecHead from '../components/SecHead.astro';
+import Tag from '../components/Tag.astro';
+import { SITE } from '../config';
+import type { Basis } from '../data/facts';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const u = (p: string) => `${base}${p}`;
+const BR = 'netsilcon-rv96', DIR = 'NetSilcon-Models/NetSilcon-RV96/';
+const gh = (p = '') => `${SITE.githubUrl}/tree/${BR}/${DIR}${p}`;
+const ghf = (p: string) => `${SITE.githubUrl}/blob/${BR}/${DIR}${p}`;
+const E = 'E' as Basis;
+
+const models = [
+  ['Rover controller (from NetSilcon-64x6)', '16 → 64×6 → 16', '7', '414 / 512', '1,622 clocks · 60 µs', '30 golden vectors bit-exact'],
+  ['Language model (NetSilcon-LM-0)', '256 → 64 → 64 → 64 → 42', '4', '456 / 512', '2,163–2,431 clocks per character', '3 answers generated on the chip, identical to Python'],
+  ['Test model wide96', '24 → 96 → 160 → 64 → 12', '5', '450 / 512', '1,279 clocks · 47 µs', '30 random vectors bit-exact'],
+];
+const faq = [
+  { q: 'Why put a RISC-V core next to a neural array?', a: 'A neural network does the same multiply-add on many numbers at once, so the lanes do not need their own control: 96 lanes share one controller. The controller decides the order of the work, which layer, which tile, where the inputs are. Making that controller a small RISC-V core running C means the network shape comes from the uploaded model, not from the hardware, and the same chip can also do the work around the network, such as an embedding lookup or picking the next character of a language model.' },
+  { q: 'Does the RISC-V core do the maths?', a: 'No. It is a PicoRV32 configured as plain RV32I without a multiplier, and the firmware contains no multiply or divide instruction. Every multiply-add of the network runs on the 96 int8 lanes. The CPU writes the tile registers, starts the NPU and moves bytes.' },
+  { q: 'What is a tile?', a: 'The NPU has one operation: 96 neurons read the same input vector, each multiplies it with its own weights and adds its bias, and the results are rounded, shifted and clamped back to int8 into the activation memory. A layer with up to 96 outputs is one tile; a wider layer is several tiles. The firmware turns any int8 multilayer perceptron into a list of tiles.' },
+  { q: 'Which models does it run?', a: 'In simulation one bitstream ran three kinds: the 16 → 64×6 → 16 rover controller of NetSilcon-64x6, the NetSilcon-LM-0 character language model (256 inputs, the CPU keeps the 32-character context and the embedding table), and a test model with 96- and 160-wide layers that needs tiling. All results matched the Python int8 model bit for bit.' },
+  { q: 'Is it faster than NetSilcon-64x6?', a: 'No, it is more flexible. The rover model takes 1,622 clocks per inference on RV96 against 447 on the hard-wired 64x6, because the firmware needs about 110 clocks to issue each tile and the tiles do not overlap. Both are far faster than the serial link: one byte over the UART takes 2,340 clocks.' },
+  { q: 'Has it run on the Tang Nano 20K?', a: 'Not yet. The design passes the whole-system simulation and fits the GW2AR-18 in open-source synthesis (all 96 int8 multipliers, 33 of 46 block RAMs, 58 % of the LUTs). The Gowin EDA build and the board test are next; the host tool for the board test is ready.' },
+];
+---
+<Engine
+  path="/netsilcon-rv96/" name="NetSilcon-RV96" crumb="Lab · NetSilcon-RV96"
+  fullTitle="NetSilcon-RV96: a RISC-V controller and a 96-lane neural network array on an FPGA"
+  description="A PicoRV32 RISC-V core controls a 96-lane int8 neural array on the Tang Nano 20K FPGA. The firmware runs any int8 network as a list of tiles, so one bitstream runs a rover controller and a language model. Bit-exact in simulation."
+  docline="NetSilcon-RV96 · RISC-V + 96-lane NPU · simulation · 6 Dec 2026"
+  lede="One brain, many hands. A small RISC-V core decides what to compute; a 96-lane int8 array does every multiply-add. The network shape comes from the uploaded model, so the same chip runs a rover controller, a language model and layers wider than its 96 lanes."
+  codeUrl={gh()} codeDesc="PicoRV32 RISC-V controller plus a 96-lane int8 NPU for the Tang Nano 20K: Verilog, C firmware (clang RV32I), bit-exact Python reference, Verilator whole-system test and mutation tests."
+  keywords={['RISC-V neural network accelerator', 'PicoRV32 NPU', 'FPGA NPU', 'RISC-V AI accelerator FPGA', 'int8 MAC array', 'neural processing unit Verilog', 'Tang Nano 20K RISC-V', 'tiny NPU', 'edge AI FPGA']}
+  buttons={[{ href: '#try', label: 'Plan a network on 96 lanes', pri: true }, { href: gh(), label: 'Code and results on GitHub', ext: true }]}
+  proofNote="Simulation and open-source synthesis (yosys + nextpnr) so far; not built in Gowin EDA or run on the board yet. Every number comes from a results file in the repository."
+  status={[{ label: 'Whole system', state: 'Preview', note: 'CPU + firmware + NPU bit-exact in Verilator, 73 / 73 commands.' }, { label: 'Tang Nano 20K', state: 'Planned', note: 'Fits in open-source synthesis; Gowin build and board test next.' }]}
+  proof={[{ value: 96, unit: '', label: 'int8 lanes, every multiplier of the GW2AR-18', basis: E }, { value: 3, unit: '', label: 'kinds of model on one bitstream, bit-exact', basis: E }, { value: 73, unit: '/73', label: 'whole-system commands correct over the UART', basis: E, sep: true }, { value: 14, unit: '/14', label: 'deliberate bugs caught by the tests', basis: E }]}
+  faq={faq} faqNo="§7 FAQ"
+>
+  <section class="sec" aria-labelledby="how">
+    <SecHead no="§1 The chip" title="A RISC-V core that controls, 96 lanes that compute." id="how">The PicoRV32 runs firmware in C from 16 KB of block RAM. It never multiplies: it receives the model over the UART, writes the weights into the lanes' memories and issues tiles. Each tile broadcasts one input byte per clock to all 96 lanes, and one shared requantizer writes the results back.</SecHead>
+    <figure class="fig">
+      <svg class="dg" viewBox="0 0 760 270" role="img" aria-labelledby="rv-t rv-d">
+        <title id="rv-t">NetSilcon-RV96 block diagram</title>
+        <desc id="rv-d">UART into a receive FIFO and the PicoRV32 core. The core's bus reaches the RAM, the NPU registers, the activation RAM and the weight RAM. The NPU reads one input per clock from the activation RAM, broadcasts it to 96 multiply-add lanes with their own weights, and drains the sums through one requantizer back to the activation RAM.</desc>
+        <rect x="10" y="30" width="90" height="44" class="box" /><text x="55" y="50" class="t c">UART</text><text x="55" y="66" class="s c">64-byte FIFO</text>
+        <line x1="100" y1="52" x2="130" y2="52" class="wire" />
+        <rect x="130" y="20" width="160" height="64" class="box acc" /><text x="210" y="46" class="t c">PicoRV32</text><text x="210" y="66" class="s c">RV32I · firmware in C</text>
+        <line x1="290" y1="52" x2="320" y2="52" class="wire" />
+        <rect x="320" y="20" width="430" height="64" class="fill" />
+        <text x="390" y="46" class="t c">RAM 16 KB</text><text x="390" y="66" class="s c">firmware</text>
+        <text x="500" y="46" class="t c">NPU regs</text><text x="500" y="66" class="s c">tile · start</text>
+        <text x="620" y="46" class="t c">act + weight</text><text x="620" y="66" class="s c">memories</text>
+        <line x1="210" y1="84" x2="210" y2="120" class="wire acc" />
+        <rect x="10" y="120" width="160" height="50" class="box" /><text x="90" y="142" class="t c">act RAM 2 KB</text><text x="90" y="160" class="s c">1 input per clock</text>
+        <line x1="170" y1="145" x2="200" y2="145" class="wire acc" />
+        {Array.from({ length: 12 }, (_, k) => (
+          <rect x={200 + k * 34} y="120" width="28" height="50" class="box acc" />
+        ))}
+        <text x="404" y="190" class="s c">96 lanes: acc += x · w (each lane its own weights, 24 block RAMs)</text>
+        <line x1="610" y1="145" x2="640" y2="145" class="wire acc" />
+        <rect x="640" y="120" width="110" height="50" class="box" /><text x="695" y="142" class="t c">requantizer</text><text x="695" y="160" class="s c">1 shared</text>
+        <path d="M695 170 V230 H90 V170" class="wire" fill="none" />
+        <text x="392" y="248" class="s c">outputs go back to the act RAM: the next layer's inputs</text>
+      </svg>
+      <figcaption><span>Fig. 1 · NetSilcon-RV96</span><span>One controller, 96 lanes</span></figcaption>
+    </figure>
+  </section>
+
+  <section class="sec" aria-labelledby="tile">
+    <SecHead no="§2 The tile" title="The NPU knows one operation." id="tile">Everything the network needs is built from this. A layer with more than 96 outputs is several tiles; the firmware keeps the layer list, the weight addresses and two ping-pong buffers.</SecHead>
+<pre><code>{`for lane j in 0..95:
+    acc_j = bias_j + sum over i < n_in of  x[x_addr + i] * w[w_base + 2 + i][j]      (24-bit)
+for k < n_out:
+    act[y_addr + k] = clamp((relu(acc_k) + 2^(s-1)) >> s)                            (int8)
+
+clocks per tile = (n_in + 4) + (n_out + 3)          the drain also keeps the argmax`}</code></pre>
+    <p class="small">Same neuron maths as NetSilcon-64x6 and NetSilcon-LM-0, which is why their model files run unchanged. Source: <a href={ghf('fpga/rtl/rv96_npu.v')} rel="noopener">fpga/rtl/rv96_npu.v</a>, firmware: <a href={ghf('firmware/main.c')} rel="noopener">firmware/main.c</a>.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="models">
+    <SecHead no="§3 One bitstream, three kinds of model" title="A rover controller, a language model, and layers wider than the array." id="models">Each model was uploaded over the simulated UART at run time, with a CRC-32. A damaged upload was refused, and inference on it too.</SecHead>
+    <div class="tbl-wrap">
+      <table class="stack">
+        <thead><tr><th>Model</th><th>Shape</th><th>Tiles</th><th>Weight rows</th><th>Time at 27 MHz</th><th>Result</th></tr></thead>
+        <tbody>
+          {models.map((r) => <tr><td data-l="Model">{r[0]}</td><td data-l="Shape" class="num">{r[1]}</td><td data-l="Tiles" class="num">{r[2]}</td><td data-l="Weight rows" class="num">{r[3]}</td><td data-l="Time" class="num">{r[4]}</td><td data-l="Result">{r[5]}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+    <p class="small">All <Tag b="E" /> from the whole-system simulation (Verilator, PicoRV32 running the real firmware), <a href={ghf('results/results_sim.txt')} rel="noopener">results/results_sim.txt</a>. For comparison, the hard-wired NetSilcon-64x6 needs 447 clocks for the rover model and the LM-0 chip 510 clocks per character: RV96 trades speed for a shape that comes from the model.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="check">
+    <SecHead no="§4 How it was checked" title="Python, the NPU alone, the whole system, deliberate bugs." id="check" />
+    <dl class="kv">
+      <div><dt>Python tile emulator</dt><dd>all 4,200 golden vectors of the five 64x6 models, 200 LM-0 contexts and 200 wide96 vectors: 0 mismatches against the reference maths <Tag b="E" /></dd></div>
+      <div><dt>NPU alone, Icarus Verilog</dt><dd>300 random tiles (addresses wrapping, 1 to 510 inputs, every shift): 14,710 bytes, 0 mismatches, clock count exact <Tag b="E" /></dd></div>
+      <div><dt>Whole system, Verilator</dt><dd><b>73 / 73 commands</b> correct; bytes sent 5× faster than the real UART, receive FIFO peak 7 of 64, 0 overruns <Tag b="E" /></dd></div>
+      <div><dt>Mutation test</dt><dd><b>14 / 14</b> deliberate bugs caught: 9 in the NPU, 2 in the bus and UART, 3 in the firmware <Tag b="E" /></dd></div>
+      <div><dt>Open-source synthesis</dt><dd>yosys + nextpnr for the GW2AR-18: LUT4 58 %, registers 47 %, block RAM 33 / 46, <b>int8 multipliers 96 / 96</b>; 112 MHz is nextpnr's estimate (Gowin EDA has been slower on earlier designs) <Tag b="E" /></dd></div>
+      <div><dt>Firmware</dt><dd>4.8 KB, clang for RV32I, no multiply or divide instruction anywhere</dd></div>
+    </dl>
+  </section>
+
+  <section class="sec pg" aria-labelledby="try-h" id="try">
+    <SecHead no="§5 Try it" title="Plan a network on 96 lanes." id="try-h">Type the layer sizes of an int8 network. The planner splits each layer into tiles of 96 outputs, the same way the firmware does, checks that the weights fit the 512 rows of each lane, and counts the NPU clocks with the tile formula. The firmware time per tile (about 110 clocks) is an estimate from the simulation.</SecHead>
+    <div class="planner">
+      <div class="prow">
+        <label for="pl-in">Layer sizes</label>
+        <input id="pl-in" type="text" value="16, 64, 64, 64, 64, 64, 64, 16" spellcheck="false" autocomplete="off" />
+      </div>
+      <div class="pbtns">
+        <button class="btn" type="button" data-p="16, 64, 64, 64, 64, 64, 64, 16">64x6 rover</button>
+        <button class="btn" type="button" data-p="256, 64, 64, 64, 42">LM-0</button>
+        <button class="btn" type="button" data-p="24, 96, 160, 64, 12">wide96</button>
+        <button class="btn" type="button" data-p="64, 300, 300, 10">too big?</button>
+      </div>
+      <div id="pl-out" aria-live="polite"></div>
+    </div>
+<pre><code>git clone -b {BR} https://github.com/kumarnitish378/NetSilcon-FPGA.git
+cd NetSilcon-FPGA/NetSilcon-Models/NetSilcon-RV96
+python3 python/rv96.py                    # tiles vs reference maths, all models
+bash fpga/scripts/run_soc_sim.sh 30       # whole system in Verilator, about 3 minutes
+python3 fpga/scripts/mutation_test.py     # 14 deliberate bugs
+bash fpga/scripts/build_opensource.sh     # yosys + nextpnr estimate</code></pre>
+  </section>
+
+  <section class="sec" aria-labelledby="limits">
+    <SecHead no="§6 Limits" title="What it does not do yet." id="limits" />
+    <ul class="lim prose">
+      <li>Not built in Gowin EDA and not run on the board yet; every number here is simulation or open-source synthesis.</li>
+      <li>Slower than the hard-wired engines: the firmware issues each tile (about 110 clocks) and tiles do not overlap.</li>
+      <li>512 weight rows per lane: all tiles of a model together need at most 512 rows, (inputs + 2) per tile. The rover model uses 414, the language model 456.</li>
+      <li>Int8 multilayer perceptrons only, with the NetSilcon neuron maths; no convolutions or attention.</li>
+      <li>It uses every multiplier of the GW2AR-18, so more lanes need a bigger FPGA.</li>
+    </ul>
+    <p class="more"><a href={u('/netsilcon-64x6/')}>NetSilcon-64x6: the hard-wired 64-lane engine →</a> &nbsp; <a href={u('/lab/')}>All Lab engines →</a></p>
+  </section>
+</Engine>
+<script>
+  const LANES = 96, DEPTH = 512, CPU_PER_TILE = 110;
+  const inp = document.getElementById('pl-in') as HTMLInputElement | null;
+  const out = document.getElementById('pl-out');
+  function plan() {
+    if (!inp || !out) return;
+    const sizes = inp.value.split(/[^0-9]+/).filter(Boolean).map(Number);
+    if (sizes.length < 2 || sizes.some((n) => n < 1)) { out.innerHTML = '<p class="small">Type at least two layer sizes, for example 16, 64, 16.</p>'; return; }
+    const errs: string[] = [];
+    if (sizes.length - 1 > 16) errs.push('more than 16 layers');
+    let rows = 0, npu = 0, tiles = 0;
+    const lines = [];
+    for (let l = 0; l + 1 < sizes.length; l++) {
+      const ni = sizes[l], no = sizes[l + 1];
+      if (ni > DEPTH - 2) errs.push(`layer ${l + 1} has ${ni} inputs (max ${DEPTH - 2})`);
+      if (no > 512) errs.push(`layer ${l + 1} has ${no} outputs (max 512)`);
+      const t = Math.ceil(no / LANES);
+      let c = 0;
+      for (let k = 0; k < t; k++) c += ni + 4 + Math.min(LANES, no - k * LANES) + 3;
+      rows += t * (ni + 2); npu += c; tiles += t;
+      const used = no - (t - 1) * LANES;
+      lines.push(`<tr><td data-l="Layer">${l + 1}</td><td data-l="Size" class="num">${ni} → ${no}</td><td data-l="Tiles" class="num">${t}</td><td data-l="Rows" class="num">${t * (ni + 2)}</td><td data-l="NPU clocks" class="num">${c}</td><td data-l="Lanes used"><span class="lanes">${'█'.repeat(t - 1).split('').map(() => '<i class="full"></i>').join('')}<i style="width:${(used / LANES) * 46}px"></i></span></td></tr>`);
+    }
+    if (rows > DEPTH) errs.push(`needs ${rows} weight rows per lane, the chip has ${DEPTH}`);
+    const total = npu + tiles * CPU_PER_TILE;
+    const pct = Math.min(100, (rows / DEPTH) * 100);
+    out.innerHTML = `
+      <div class="pbar" role="img" aria-label="weight rows used: ${rows} of ${DEPTH}"><span style="width:${pct}%" class="${rows > DEPTH ? 'over' : ''}"></span></div>
+      <p class="small">Weight rows ${rows} / ${DEPTH} per lane · ${tiles} tiles · NPU ${npu.toLocaleString()} clocks · with the firmware about ${total.toLocaleString()} clocks = ${(total / 27).toFixed(0)} µs at 27 MHz</p>
+      ${errs.length ? `<p class="perr">Does not fit: ${errs.join('; ')}.</p>` : '<p class="pok">Fits on one NetSilcon-RV96: upload it as a model file, no new bitstream.</p>'}
+      <div class="tbl-wrap"><table class="stack"><thead><tr><th>Layer</th><th>Size</th><th>Tiles</th><th>Rows</th><th>NPU clocks</th><th>Lanes used</th></tr></thead><tbody>${lines.join('')}</tbody></table></div>`;
+  }
+  inp?.addEventListener('input', plan);
+  document.querySelectorAll('.pbtns button').forEach((b) => b.addEventListener('click', () => { if (inp) { inp.value = (b as HTMLElement).dataset.p || ''; plan(); } }));
+  plan();
+</script>
+<style>
+  .kv { margin: 0; border-top: 1px solid var(--ink); }
+  .kv div { display: grid; grid-template-columns: minmax(10em, 17em) minmax(0, 1fr); gap: 6px 20px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .kv dt { font: 500 13px/1.5 var(--mono); color: var(--mut); }
+  .kv dd { margin: 0; }
+  @media (max-width: 640px) { .kv div { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+  pre { font-size: 13px; }
+  @media (max-width: 640px) { pre { font-size: 11.5px; } }
+  .planner { border: 1px solid var(--ink); background: var(--surface); padding: 16px; margin-bottom: 16px; }
+  .prow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
+  .prow label { font: 500 13px/1.5 var(--mono); color: var(--mut); }
+  .prow input { font: 15px/1.4 var(--mono); padding: 8px 10px; border: 1px solid var(--ink); background: var(--bg, #fff); color: inherit; min-width: 0; }
+  .pbtns { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .pbar { height: 10px; border: 1px solid var(--ink); margin: 6px 0; }
+  .pbar span { display: block; height: 100%; background: var(--acc); }
+  .pbar span.over { background: #b3261e; }
+  :global(.perr) { color: #b3261e; font-weight: 500; }
+  :global(.pok) { color: var(--acc); font-weight: 500; }
+  :global(.lanes) { display: inline-flex; gap: 3px; align-items: center; }
+  :global(.lanes i) { display: inline-block; height: 10px; width: 46px; background: var(--acc); opacity: .85; }
+  @media (max-width: 640px) { .prow { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+  .lim { margin: 0; padding-left: 1.2em; }
+  .lim li { padding: 5px 0; }
+</style>
