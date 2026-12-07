@@ -39,6 +39,25 @@ const faq = [
   proof={[{ value: 96, unit: '', label: 'int8 lanes, every multiplier of the GW2AR-18', basis: E }, { value: 3, unit: '', label: 'kinds of model on one bitstream, bit-exact', basis: E }, { value: 104, unit: '/104', label: 'whole-system commands correct over the UART', basis: E, sep: true }, { value: 14, unit: '/14', label: 'deliberate bugs caught by the tests', basis: E }]}
   faq={faq} faqNo="§7 FAQ"
 >
+  <section class="sec" aria-labelledby="watch">
+    <SecHead no="Video" title="NetSilcon-RV96 explained in six minutes." id="watch">The working principle with everyday examples (a shop bill, a teacher and 96 students), the one operation of the array, how a wider layer is split, and the real code: the Python script that uploads and runs your own network, and the firmware loop that drives the 96 lanes.</SecHead>
+    <div class="video">
+      <video controls preload="none" playsinline poster={u('/media/NetSilcon-RV96_explained.jpg')}>
+        <source src={u('/media/NetSilcon-RV96_explained.mp4')} type="video/mp4" />
+        <a href={u('/media/NetSilcon-RV96_explained.mp4')}>Download the video (MP4)</a>
+      </video>
+    </div>
+    <p class="small" style="margin-top:10px">6 min 5 s · English narration with captions · all numbers are from the simulation and synthesis results</p>
+    <script type="application/ld+json" set:html={JSON.stringify({
+      '@context': 'https://schema.org', '@type': 'VideoObject',
+      name: 'NetSilcon-RV96 explained: a RISC-V controller and a 96-lane neural array',
+      description: 'How NetSilcon-RV96 works: a PicoRV32 RISC-V core controls 96 int8 multiply-add lanes on a Tang Nano 20K FPGA, runs any network as a list of tiles, and how to upload and run your own model.',
+      thumbnailUrl: new URL(u('/media/NetSilcon-RV96_explained.jpg'), Astro.site).href,
+      contentUrl: new URL(u('/media/NetSilcon-RV96_explained.mp4'), Astro.site).href,
+      uploadDate: '2026-12-07', duration: 'PT6M5S', inLanguage: 'en',
+    })} />
+  </section>
+
   <section class="sec" aria-labelledby="how">
     <SecHead no="§1 The chip" title="A RISC-V core that controls, 96 lanes that compute." id="how">The PicoRV32 runs firmware in C from 16 KB of block RAM. It never multiplies: it receives the model over the UART, writes the weights into the lanes' memories and issues tiles. Each tile broadcasts one input byte per clock to all 96 lanes, and one shared requantizer writes the results back.</SecHead>
     <figure class="fig">
@@ -199,7 +218,7 @@ bash fpga/scripts/build_opensource.sh     # yosys + nextpnr estimate</code></pre
   .kv dt { font: 500 13px/1.5 var(--mono); color: var(--mut); }
   .kv dd { margin: 0; }
   @media (max-width: 640px) { .kv div { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
-  pre { font-size: 13px; }
+  pre { font-size: 13px; overflow-x: auto; max-width: 100%; }
   @media (max-width: 640px) { pre { font-size: 11.5px; } }
   .planner { border: 1px solid var(--ink); background: var(--surface); padding: 16px; margin-bottom: 16px; }
   .prow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
