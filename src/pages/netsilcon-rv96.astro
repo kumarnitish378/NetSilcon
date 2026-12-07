@@ -12,8 +12,8 @@ const ghf = (p: string) => `${SITE.githubUrl}/blob/${BR}/${DIR}${p}`;
 const E = 'E' as Basis;
 
 const models = [
-  ['Rover controller (from NetSilcon-64x6)', '16 → 64×6 → 16', '7', '414 / 512', '1,622 clocks · 60 µs', '30 golden vectors bit-exact'],
-  ['Language model (NetSilcon-LM-0)', '256 → 64 → 64 → 64 → 42', '4', '456 / 512', '2,163–2,431 clocks per character', '3 answers generated on the chip, identical to Python'],
+  ['Rover controller (from NetSilcon-64x6)', '16 → 64×6 → 16', '7', '414 / 512', '1,622 clocks · 60 µs', '100 golden vectors bit-exact, and the same for the four other 64x6 models'],
+  ['Language model (NetSilcon-LM-0)', '256 → 64 → 64 → 64 → 42', '4', '456 / 512', '1,806–3,044 clocks per character', 'all 14 board-test questions answered on the chip (360 characters), identical to Python'],
   ['Test model wide96', '24 → 96 → 160 → 64 → 12', '5', '450 / 512', '1,279 clocks · 47 µs', '30 random vectors bit-exact'],
 ];
 const faq = [
@@ -22,7 +22,7 @@ const faq = [
   { q: 'What is a tile?', a: 'The NPU has one operation: 96 neurons read the same input vector, each multiplies it with its own weights and adds its bias, and the results are rounded, shifted and clamped back to int8 into the activation memory. A layer with up to 96 outputs is one tile; a wider layer is several tiles. The firmware turns any int8 multilayer perceptron into a list of tiles.' },
   { q: 'Which models does it run?', a: 'In simulation one bitstream ran three kinds: the 16 → 64×6 → 16 rover controller of NetSilcon-64x6, the NetSilcon-LM-0 character language model (256 inputs, the CPU keeps the 32-character context and the embedding table), and a test model with 96- and 160-wide layers that needs tiling. All results matched the Python int8 model bit for bit.' },
   { q: 'Is it faster than NetSilcon-64x6?', a: 'No, it is more flexible. The rover model takes 1,622 clocks per inference on RV96 against 447 on the hard-wired 64x6, because the firmware needs about 110 clocks to issue each tile and the tiles do not overlap. Both are far faster than the serial link: one byte over the UART takes 2,340 clocks.' },
-  { q: 'Has it run on the Tang Nano 20K?', a: 'Not yet. The design passes the whole-system simulation and fits the GW2AR-18 in open-source synthesis (all 96 int8 multipliers, 33 of 46 block RAMs, 58 % of the LUTs). The Gowin EDA build and the board test are next; the host tool for the board test is ready.' },
+  { q: 'Has it run on the Tang Nano 20K?', a: 'Not yet. The design passes the whole-system simulation (729 of 729 commands) and fits the GW2AR-18 in open-source synthesis (all 96 int8 multipliers, 33 of 46 block RAMs, 58 % of the LUTs). The Gowin EDA build and the board test are next; the host tool for the board test is ready.' },
 ];
 ---
 <Engine
@@ -35,8 +35,8 @@ const faq = [
   keywords={['RISC-V neural network accelerator', 'PicoRV32 NPU', 'FPGA NPU', 'RISC-V AI accelerator FPGA', 'int8 MAC array', 'neural processing unit Verilog', 'Tang Nano 20K RISC-V', 'tiny NPU', 'edge AI FPGA']}
   buttons={[{ href: '#try', label: 'Plan a network on 96 lanes', pri: true }, { href: gh(), label: 'Code and results on GitHub', ext: true }]}
   proofNote="Simulation and open-source synthesis (yosys + nextpnr) so far; not built in Gowin EDA or run on the board yet. Every number comes from a results file in the repository."
-  status={[{ label: 'Whole system', state: 'Preview', note: 'CPU + firmware + NPU bit-exact in Verilator, 104 / 104 commands.' }, { label: 'Tang Nano 20K', state: 'Planned', note: 'Fits in open-source synthesis; Gowin build and board test next.' }]}
-  proof={[{ value: 96, unit: '', label: 'int8 lanes, every multiplier of the GW2AR-18', basis: E }, { value: 3, unit: '', label: 'kinds of model on one bitstream, bit-exact', basis: E }, { value: 104, unit: '/104', label: 'whole-system commands correct over the UART', basis: E, sep: true }, { value: 14, unit: '/14', label: 'deliberate bugs caught by the tests', basis: E }]}
+  status={[{ label: 'Whole system', state: 'Preview', note: 'CPU + firmware + NPU bit-exact in Verilator, 729 / 729 commands.' }, { label: 'Tang Nano 20K', state: 'Planned', note: 'Fits in open-source synthesis; Gowin build and board test next.' }]}
+  proof={[{ value: 96, unit: '', label: 'int8 lanes, every multiplier of the GW2AR-18', basis: E }, { value: 3, unit: '', label: 'kinds of model on one bitstream, bit-exact', basis: E }, { value: 729, unit: '/729', label: 'whole-system commands correct over the UART', basis: E, sep: true }, { value: 14, unit: '/14', label: 'deliberate bugs caught by the tests', basis: E }]}
   faq={faq} faqNo="§7 FAQ"
 >
   <section class="sec" aria-labelledby="watch">
@@ -117,7 +117,8 @@ clocks per tile = (n_in + 4) + (n_out + 3)          the drain also keeps the arg
     <dl class="kv">
       <div><dt>Python tile emulator</dt><dd>all 4,200 golden vectors of the five 64x6 models, 200 LM-0 contexts and 200 wide96 vectors: 0 mismatches against the reference maths <Tag b="E" /></dd></div>
       <div><dt>NPU alone, Icarus Verilog</dt><dd>300 random tiles (addresses wrapping, 1 to 510 inputs, every shift): 14,710 bytes, 0 mismatches, clock count exact <Tag b="E" /></dd></div>
-      <div><dt>Whole system, Verilator</dt><dd><b>104 / 104 commands</b> correct; bytes sent 5× faster than the real UART, receive FIFO peak 7 of 64, 0 overruns <Tag b="E" /></dd></div>
+      <div><dt>Whole system, Verilator</dt><dd>standard run <b>104 / 104</b> commands; full run <b>729 / 729</b>: all five 64x6 models × 100 golden vectors, the 96-lane and example networks, and the 14 LM-0 questions of the board test. Bytes sent 5× faster than the real UART, receive FIFO peak 7 of 64, 0 overruns <Tag b="E" /></dd></div>
+      <div><dt>Fresh rebuild, 7 Dec 2026</dt><dd>everything above re-run from a clean clone of the branch; the firmware rebuilt byte-identical to the committed image</dd></div>
       <div><dt>Mutation test</dt><dd><b>14 / 14</b> deliberate bugs caught: 9 in the NPU, 2 in the bus and UART, 3 in the firmware <Tag b="E" /></dd></div>
       <div><dt>Open-source synthesis</dt><dd>yosys + nextpnr for the GW2AR-18: LUT4 58 %, registers 47 %, block RAM 33 / 46, <b>int8 multipliers 96 / 96</b>; 112 MHz is nextpnr's estimate (Gowin EDA has been slower on earlier designs) <Tag b="E" /></dd></div>
       <div><dt>Firmware</dt><dd>4.8 KB, clang for RV32I, no multiply or divide instruction anywhere</dd></div>
