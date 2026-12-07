@@ -94,7 +94,7 @@ const engines = [
     lede: 'One brain, many hands: a small RISC-V core (PicoRV32) controls a 96-lane int8 array that does every multiply-add. The firmware runs any int8 network as a list of 96-output tiles, so the network shape comes from the uploaded model.',
     rows: [
       ['One bitstream', 'the 64x6 rover controller, the LM-0 language model (embedding and context kept by the CPU) and a 24-96-160-64-12 test model, all bit-exact against Python', 'E'],
-      ['Whole system', 'PicoRV32 + real firmware + NPU in Verilator: 73 / 73 commands over the UART, damaged upload refused; mutation tests 14 / 14 caught', 'E'],
+      ['Whole system', 'PicoRV32 + real firmware + NPU in Verilator: 104 / 104 commands over the UART, damaged upload refused; mutation tests 14 / 14 caught', 'E'],
       ['Open-source synthesis', 'GW2AR-18: all 96 int8 multipliers, 33 / 46 block RAM, 58 % LUT4', 'E'],
     ],
     limits: [

@@ -21,7 +21,7 @@ For the language model the CPU does the work around the network too: it looks up
 
 ## How it was checked
 
-A Python reference, the 96-lane array alone on 300 random tiles, and the whole system in Verilator: the RISC-V core running the real firmware, commands sent over the serial line five times faster than the real UART. 73 of 73 commands were answered correctly, and 14 of 14 deliberately planted bugs were caught. Open-source synthesis fits the design into the Tang Nano 20K, using all 96 multipliers and 33 of 46 block RAMs.
+A Python reference, the 96-lane array alone on 300 random tiles, and the whole system in Verilator: the RISC-V core running the real firmware, commands sent over the serial line five times faster than the real UART. 104 of 104 commands were answered correctly, and 14 of 14 deliberately planted bugs were caught. Open-source synthesis fits the design into the Tang Nano 20K, using all 96 multipliers and 33 of 46 block RAMs.
 
 ## The trade
 

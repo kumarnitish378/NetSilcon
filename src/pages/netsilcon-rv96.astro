@@ -35,8 +35,8 @@ const faq = [
   keywords={['RISC-V neural network accelerator', 'PicoRV32 NPU', 'FPGA NPU', 'RISC-V AI accelerator FPGA', 'int8 MAC array', 'neural processing unit Verilog', 'Tang Nano 20K RISC-V', 'tiny NPU', 'edge AI FPGA']}
   buttons={[{ href: '#try', label: 'Plan a network on 96 lanes', pri: true }, { href: gh(), label: 'Code and results on GitHub', ext: true }]}
   proofNote="Simulation and open-source synthesis (yosys + nextpnr) so far; not built in Gowin EDA or run on the board yet. Every number comes from a results file in the repository."
-  status={[{ label: 'Whole system', state: 'Preview', note: 'CPU + firmware + NPU bit-exact in Verilator, 73 / 73 commands.' }, { label: 'Tang Nano 20K', state: 'Planned', note: 'Fits in open-source synthesis; Gowin build and board test next.' }]}
-  proof={[{ value: 96, unit: '', label: 'int8 lanes, every multiplier of the GW2AR-18', basis: E }, { value: 3, unit: '', label: 'kinds of model on one bitstream, bit-exact', basis: E }, { value: 73, unit: '/73', label: 'whole-system commands correct over the UART', basis: E, sep: true }, { value: 14, unit: '/14', label: 'deliberate bugs caught by the tests', basis: E }]}
+  status={[{ label: 'Whole system', state: 'Preview', note: 'CPU + firmware + NPU bit-exact in Verilator, 104 / 104 commands.' }, { label: 'Tang Nano 20K', state: 'Planned', note: 'Fits in open-source synthesis; Gowin build and board test next.' }]}
+  proof={[{ value: 96, unit: '', label: 'int8 lanes, every multiplier of the GW2AR-18', basis: E }, { value: 3, unit: '', label: 'kinds of model on one bitstream, bit-exact', basis: E }, { value: 104, unit: '/104', label: 'whole-system commands correct over the UART', basis: E, sep: true }, { value: 14, unit: '/14', label: 'deliberate bugs caught by the tests', basis: E }]}
   faq={faq} faqNo="§7 FAQ"
 >
   <section class="sec" aria-labelledby="how">
@@ -98,7 +98,7 @@ clocks per tile = (n_in + 4) + (n_out + 3)          the drain also keeps the arg
     <dl class="kv">
       <div><dt>Python tile emulator</dt><dd>all 4,200 golden vectors of the five 64x6 models, 200 LM-0 contexts and 200 wide96 vectors: 0 mismatches against the reference maths <Tag b="E" /></dd></div>
       <div><dt>NPU alone, Icarus Verilog</dt><dd>300 random tiles (addresses wrapping, 1 to 510 inputs, every shift): 14,710 bytes, 0 mismatches, clock count exact <Tag b="E" /></dd></div>
-      <div><dt>Whole system, Verilator</dt><dd><b>73 / 73 commands</b> correct; bytes sent 5× faster than the real UART, receive FIFO peak 7 of 64, 0 overruns <Tag b="E" /></dd></div>
+      <div><dt>Whole system, Verilator</dt><dd><b>104 / 104 commands</b> correct; bytes sent 5× faster than the real UART, receive FIFO peak 7 of 64, 0 overruns <Tag b="E" /></dd></div>
       <div><dt>Mutation test</dt><dd><b>14 / 14</b> deliberate bugs caught: 9 in the NPU, 2 in the bus and UART, 3 in the firmware <Tag b="E" /></dd></div>
       <div><dt>Open-source synthesis</dt><dd>yosys + nextpnr for the GW2AR-18: LUT4 58 %, registers 47 %, block RAM 33 / 46, <b>int8 multipliers 96 / 96</b>; 112 MHz is nextpnr's estimate (Gowin EDA has been slower on earlier designs) <Tag b="E" /></dd></div>
       <div><dt>Firmware</dt><dd>4.8 KB, clang for RV32I, no multiply or divide instruction anywhere</dd></div>
@@ -120,6 +120,23 @@ clocks per tile = (n_in + 4) + (n_out + 3)          the drain also keeps the arg
       </div>
       <div id="pl-out" aria-live="polite"></div>
     </div>
+    <h3 class="h3">Run your own network</h3>
+    <p class="small">The real example from the repository, <a href={ghf('python/example_run_model.py')} rel="noopener">python/example_run_model.py</a>: build an 8 → 32 → 4 int8 network, upload it, run it. In the whole-system simulation this network gave the same outputs as Python on 30 of 30 vectors, 559 clocks (21 µs) per inference. Run it with <code>FAKE</code> instead of a port to try it without a board.</p>
+<pre><code>{`import numpy as np
+import rv96, rv96_host
+
+rng = np.random.default_rng(0)
+W1, b1 = rng.integers(-60, 60, (32, 8)), rng.integers(-500, 500, 32)
+W2, b2 = rng.integers(-60, 60, (4, 32)), rng.integers(-500, 500, 4)
+model = rv96.Model(W=[W1, W2], B=[b1, b2], S=[8, 8])     # 8 -> 32 -> 4
+
+link = rv96_host.Link("COM7", print)
+status, crc, words, secs = link.load(model.stream())   # status 0 = ok, CRC-32 checked
+
+x = [10, -20, 30, 40, -50, 60, 70, -80]
+y, clocks = link.infer(x, 4)                           # 4 outputs from the chip
+print(y, model.forward(x)[0].tolist())                 # same numbers as Python`}</code></pre>
+    <h3 class="h3">Rebuild and test everything</h3>
 <pre><code>git clone -b {BR} https://github.com/kumarnitish378/NetSilcon-FPGA.git
 cd NetSilcon-FPGA/NetSilcon-Models/NetSilcon-RV96
 python3 python/rv96.py                    # tiles vs reference maths, all models
@@ -197,6 +214,7 @@ bash fpga/scripts/build_opensource.sh     # yosys + nextpnr estimate</code></pre
   :global(.lanes) { display: inline-flex; gap: 3px; align-items: center; }
   :global(.lanes i) { display: inline-block; height: 10px; width: 46px; background: var(--acc); opacity: .85; }
   @media (max-width: 640px) { .prow { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+  .h3 { font-size: 20px; margin: 22px 0 8px; }
   .lim { margin: 0; padding-left: 1.2em; }
   .lim li { padding: 5px 0; }
 </style>
