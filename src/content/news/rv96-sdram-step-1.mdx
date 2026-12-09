@@ -1,0 +1,22 @@
+---
+title: "The Tang Nano 20K's 8 MB SDRAM works: step 1 toward bigger models on NetSilcon-RV96"
+description: "A new SDRAM controller filled all 8 MB of the board's built-in memory and read it back five times with 0 wrong words, at 53.6 MB/s write and 57.2 MB/s read."
+date: 2026-12-10
+order: 13
+---
+
+[NetSilcon-RV96](/netsilcon-rv96/) keeps its weights in block RAM, 512 rows per lane. That is enough for the rover controllers and a small language model, but not much more. The board has another memory sitting right inside the FPGA package: 64 Mbit of SDRAM, 8 MB, 32 bits wide.
+
+Step 1 was to make that memory work at all: a controller written for this project, and a test that fills all 8 MB with a pattern and reads every word back.
+
+| On the board | Result |
+|---|---|
+| All 8 MB, 5 different patterns | 0 wrong words (40 MB written and read back) |
+| Speed at 27 MHz | 53.6 MB/s write, 57.2 MB/s read |
+| Size | 989 logic cells, 5 % of the FPGA |
+
+The first try failed in a neat way: 7 of every 8 words came back wrong, and each wrong word was simply its neighbour. The real chip hands out read data one clock earlier than the simulation model expected. So the controller got a small read delay setting that the PC can change, the test tried all four values on the board, and only one gave zero errors. That value is now the default, and a fresh build passed on power-up.
+
+The simulation model got stricter as well. It now really loses the data of any row that is not refreshed in time, so a controller that forgets refresh fails the test.
+
+Nothing runs from the SDRAM yet. Step 2 is to stream weights from it into the 96 lanes, tile by tile, so a model is no longer limited to 512 rows. Bigger networks would become possible, at the cost of waiting for the memory.

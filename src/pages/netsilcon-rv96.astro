@@ -118,6 +118,7 @@ clocks per tile = (n_in + 4) + (n_out + 3)          the drain also keeps the arg
     <SecHead no="§4 How it was checked" title="Python, the NPU alone, the whole system, deliberate bugs, then the board." id="check" />
     <dl class="kv">
       <div><dt>Tang Nano 20K, 10 Dec 2026</dt><dd>Gowin EDA: logic 52 %, block RAM 35 / 46, DSP 24 / 24, <b>Fmax 69.9 MHz</b> at the 27 MHz clock. Board test: five 64x6 models 4,200 / 4,200 golden vectors, maze driving 6 / 6 solved with 7,199 decisions, wide96 2,000 vectors, LM-0 14 / 14 answers, damaged upload refused, 0 overruns: <b>all identical to Python</b>. Power 251 mW is Gowin's estimate, not measured <Tag b="M" /></dd></div>
+      <div><dt>SDRAM step 1, 10 Dec 2026</dt><dd>our own controller for the board's built-in 8 MB SDRAM: <b>0 wrong words</b> over 5 full passes of all 8 MB, 53.6 MB/s write and 57.2 MB/s read at 27 MHz, 5 % of the logic. The first build failed (the real chip returns read data one clock earlier than the simulation model); a read delay register, swept on the board, fixed it. Not connected to the lanes yet <Tag b="M" /></dd></div>
       <div><dt>Python tile emulator</dt><dd>all 4,200 golden vectors of the five 64x6 models, 200 LM-0 contexts and 200 wide96 vectors: 0 mismatches against the reference maths <Tag b="E" /></dd></div>
       <div><dt>NPU alone, Icarus Verilog</dt><dd>300 random tiles (addresses wrapping, 1 to 510 inputs, every shift): 14,710 bytes, 0 mismatches, clock count exact <Tag b="E" /></dd></div>
       <div><dt>Whole system, Verilator</dt><dd>standard run <b>104 / 104</b> commands; full run <b>729 / 729</b>: all five 64x6 models × 100 golden vectors, the 96-lane and example networks, and the 14 LM-0 questions of the board test. Bytes sent 5× faster than the real UART, receive FIFO peak 7 of 64, 0 overruns <Tag b="E" /></dd></div>
@@ -173,7 +174,7 @@ bash fpga/scripts/build_opensource.sh     # yosys + nextpnr estimate</code></pre
     <ul class="lim prose">
       <li>The rovers are simulated; the board makes every driving decision, but no real rover has been driven yet. Power is not measured.</li>
       <li>Slower than the hard-wired engines: the firmware issues each tile (about 110 clocks) and tiles do not overlap.</li>
-      <li>512 weight rows per lane: all tiles of a model together need at most 512 rows, (inputs + 2) per tile. The rover model uses 414, the language model 456.</li>
+      <li>512 weight rows per lane: all tiles of a model together need at most 512 rows, (inputs + 2) per tile. The rover model uses 414, the language model 456. The board's 8 MB SDRAM now works (step 1); streaming weights from it into the lanes is the next step.</li>
       <li>Int8 multilayer perceptrons only, with the NetSilcon neuron maths; no convolutions or attention.</li>
       <li>It uses every multiplier of the GW2AR-18, so more lanes need a bigger FPGA.</li>
     </ul>
