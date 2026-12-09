@@ -42,21 +42,21 @@ const faq = [
   faq={faq} faqNo="§7 FAQ"
 >
   <section class="sec" aria-labelledby="watch">
-    <SecHead no="Video" title="NetSilcon-RV96 explained in six minutes." id="watch">The working principle with everyday examples (a shop bill, a teacher and 96 students), the one operation of the array, how a wider layer is split, and the real code: the Python script that uploads and runs your own network, and the firmware loop that drives the 96 lanes.</SecHead>
+    <SecHead no="Video" title="NetSilcon-RV96 explained in six minutes, with the board results." id="watch">The working principle with everyday examples (a shop bill, a teacher and 96 students), the one operation of the array, how a wider layer is split, and the real code: the Python script that uploads and runs your own network, and the firmware loop that drives the 96 lanes.</SecHead>
     <div class="video">
       <video controls preload="none" playsinline poster={u('/media/NetSilcon-RV96_explained.jpg')}>
         <source src={u('/media/NetSilcon-RV96_explained.mp4')} type="video/mp4" />
         <a href={u('/media/NetSilcon-RV96_explained.mp4')}>Download the video (MP4)</a>
       </video>
     </div>
-    <p class="small" style="margin-top:10px">6 min 5 s · English narration with captions · recorded before the board run, so it says "simulation so far": the board results are on this page</p>
+    <p class="small" style="margin-top:10px">6 min 14 s · English narration with captions · includes the board results of 10 Dec 2026</p>
     <script type="application/ld+json" set:html={JSON.stringify({
       '@context': 'https://schema.org', '@type': 'VideoObject',
       name: 'NetSilcon-RV96 explained: a RISC-V controller and a 96-lane neural array',
       description: 'How NetSilcon-RV96 works: a PicoRV32 RISC-V core controls 96 int8 multiply-add lanes on a Tang Nano 20K FPGA, runs any network as a list of tiles, and how to upload and run your own model.',
       thumbnailUrl: new URL(u('/media/NetSilcon-RV96_explained.jpg'), Astro.site).href,
       contentUrl: new URL(u('/media/NetSilcon-RV96_explained.mp4'), Astro.site).href,
-      uploadDate: '2026-12-07', duration: 'PT6M5S', inLanguage: 'en',
+      uploadDate: '2026-12-07', duration: 'PT6M14S', inLanguage: 'en',
     })} />
   </section>
 
