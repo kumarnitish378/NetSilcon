@@ -1,0 +1,26 @@
+---
+title: "NetSilcon-RV96 runs on the board: a rover driver and a language model on one bitstream"
+description: "The RISC-V controlled 96-lane array ran on the Tang Nano 20K: 4,200 golden vectors, 7,199 maze-driving decisions and 14 language-model answers, all identical to Python."
+date: 2026-12-10
+order: 12
+---
+
+[NetSilcon-RV96](/netsilcon-rv96/) left simulation tonight. One Gowin EDA bitstream went onto the Tang Nano 20K, and every model was uploaded over USB while the board was running. Nothing was rebuilt between models.
+
+| On the board | Result |
+|---|---|
+| Five NetSilcon-64x6 models | 4,200 of 4,200 golden vectors identical, 60 µs per inference |
+| Maze driver, hardware in the loop | 6 of 6 unseen mazes solved, 7,199 decisions, 0 mismatches |
+| Test model with 160-wide layers | 2,000 of 2,000 vectors identical |
+| NetSilcon-LM-0 language model | 14 of 14 answers identical to Python, 81 µs per character |
+| Damaged upload | refused |
+
+Every answer from the chip was compared with the Python int8 model as it came back.
+
+The build itself: 52 % of the FPGA's logic, 35 of 46 block RAMs and all 96 int8 multipliers. It meets the 27 MHz clock with room to spare: Gowin reports 69.9 MHz.
+
+Two small things went wrong on the way. Gowin's synthesis refused a 2,048-step loop that clears the activation memory (its limit is 2,000), so the loop now does two halves per step. And the PC-side test script had a 2-second write timeout, shorter than the 2.5 seconds a 29 KB model takes over the serial link. Neither needed a change to the chip's logic.
+
+The rovers here are still simulated: the board makes every driving decision, but no real rover has been driven yet. Power is not measured.
+
+The [six-minute video](/netsilcon-rv96/#watch) explains how it works. It was recorded before this run, so it still says "simulation so far". The board results are on the page.

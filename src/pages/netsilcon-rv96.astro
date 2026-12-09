@@ -10,33 +10,35 @@ const BR = 'netsilcon-rv96', DIR = 'NetSilcon-Models/NetSilcon-RV96/';
 const gh = (p = '') => `${SITE.githubUrl}/tree/${BR}/${DIR}${p}`;
 const ghf = (p: string) => `${SITE.githubUrl}/blob/${BR}/${DIR}${p}`;
 const E = 'E' as Basis;
+const M = 'M' as Basis;
 
 const models = [
-  ['Rover controller (from NetSilcon-64x6)', '16 → 64×6 → 16', '7', '414 / 512', '1,622 clocks · 60 µs', '100 golden vectors bit-exact, and the same for the four other 64x6 models'],
-  ['Language model (NetSilcon-LM-0)', '256 → 64 → 64 → 64 → 42', '4', '456 / 512', '1,806–3,044 clocks per character', 'all 14 board-test questions answered on the chip (360 characters), identical to Python'],
-  ['Test model wide96', '24 → 96 → 160 → 64 → 12', '5', '450 / 512', '1,279 clocks · 47 µs', '30 random vectors bit-exact'],
+  ['Rover controller (from NetSilcon-64x6)', '16 → 64×6 → 16', '7', '414 / 512', '1,622 clocks · 60 µs', '1,000 golden vectors identical; the same for the four other 64x6 models (4,200 in all)'],
+  ['Maze driver (from NetSilcon-64x6)', '16 → 64×6 → 16', '7', '414 / 512', '1,622 clocks · 60 µs', 'drove the simulated rover through 6 unseen mazes: 6 solved, 7,199 decisions, 0 mismatches'],
+  ['Language model (NetSilcon-LM-0)', '256 → 64 → 64 → 64 → 42', '4', '456 / 512', '2,197 clocks · 81 µs per character', 'all 14 questions answered on the chip (360 characters), identical to Python'],
+  ['Test model wide96', '24 → 96 → 160 → 64 → 12', '5', '450 / 512', '1,279 clocks · 47 µs', '2,000 random vectors identical'],
 ];
 const faq = [
   { q: 'Why put a RISC-V core next to a neural array?', a: 'A neural network does the same multiply-add on many numbers at once, so the lanes do not need their own control: 96 lanes share one controller. The controller decides the order of the work, which layer, which tile, where the inputs are. Making that controller a small RISC-V core running C means the network shape comes from the uploaded model, not from the hardware, and the same chip can also do the work around the network, such as an embedding lookup or picking the next character of a language model.' },
   { q: 'Does the RISC-V core do the maths?', a: 'No. It is a PicoRV32 configured as plain RV32I without a multiplier, and the firmware contains no multiply or divide instruction. Every multiply-add of the network runs on the 96 int8 lanes. The CPU writes the tile registers, starts the NPU and moves bytes.' },
   { q: 'What is a tile?', a: 'The NPU has one operation: 96 neurons read the same input vector, each multiplies it with its own weights and adds its bias, and the results are rounded, shifted and clamped back to int8 into the activation memory. A layer with up to 96 outputs is one tile; a wider layer is several tiles. The firmware turns any int8 multilayer perceptron into a list of tiles.' },
-  { q: 'Which models does it run?', a: 'In simulation one bitstream ran three kinds: the 16 → 64×6 → 16 rover controller of NetSilcon-64x6, the NetSilcon-LM-0 character language model (256 inputs, the CPU keeps the 32-character context and the embedding table), and a test model with 96- and 160-wide layers that needs tiling. All results matched the Python int8 model bit for bit.' },
+  { q: 'Which models does it run?', a: 'On the Tang Nano 20K one bitstream ran three kinds: the 16 → 64×6 → 16 rover controller of NetSilcon-64x6, the NetSilcon-LM-0 character language model (256 inputs, the CPU keeps the 32-character context and the embedding table), and a test model with 96- and 160-wide layers that needs tiling. All results matched the Python int8 model bit for bit.' },
   { q: 'Is it faster than NetSilcon-64x6?', a: 'No, it is more flexible. The rover model takes 1,622 clocks per inference on RV96 against 447 on the hard-wired 64x6, because the firmware needs about 110 clocks to issue each tile and the tiles do not overlap. Both are far faster than the serial link: one byte over the UART takes 2,340 clocks.' },
-  { q: 'Has it run on the Tang Nano 20K?', a: 'Not yet. The design passes the whole-system simulation (729 of 729 commands) and fits the GW2AR-18 in open-source synthesis (all 96 int8 multipliers, 33 of 46 block RAMs, 58 % of the LUTs). The Gowin EDA build and the board test are next; the host tool for the board test is ready.' },
+  { q: 'Has it run on the Tang Nano 20K?', a: 'Yes, on 10 December 2026. One Gowin EDA bitstream (52 % of the logic, all 96 int8 multipliers, 69.9 MHz maximum clock) ran the five NetSilcon-64x6 models on all 4,200 golden vectors, drove the simulated rover through 6 unseen mazes with 7,199 decisions, ran the 96-lane test model on 2,000 vectors and answered 14 questions with the LM-0 language model. Every answer was identical to the Python int8 model.' },
 ];
 ---
 <Engine
   path="/netsilcon-rv96/" name="NetSilcon-RV96" crumb="Lab · NetSilcon-RV96"
   fullTitle="NetSilcon-RV96: a RISC-V controller and a 96-lane neural network array on an FPGA"
-  description="A PicoRV32 RISC-V core controls a 96-lane int8 neural array on the Tang Nano 20K FPGA. The firmware runs any int8 network as a list of tiles, so one bitstream runs a rover controller and a language model. Bit-exact in simulation."
-  docline="NetSilcon-RV96 · RISC-V + 96-lane NPU · simulation · 6 Dec 2026"
+  description="A PicoRV32 RISC-V core controls a 96-lane int8 neural array on the Tang Nano 20K FPGA. The firmware runs any int8 network as a list of tiles, so one bitstream runs a rover controller and a language model. Bit-exact on the board."
+  docline="NetSilcon-RV96 · RISC-V + 96-lane NPU · on the Tang Nano 20K · 10 Dec 2026"
   lede="One brain, many hands. A small RISC-V core decides what to compute; a 96-lane int8 array does every multiply-add. The network shape comes from the uploaded model, so the same chip runs a rover controller, a language model and layers wider than its 96 lanes."
   codeUrl={gh()} codeDesc="PicoRV32 RISC-V controller plus a 96-lane int8 NPU for the Tang Nano 20K: Verilog, C firmware (clang RV32I), bit-exact Python reference, Verilator whole-system test and mutation tests."
   keywords={['RISC-V neural network accelerator', 'PicoRV32 NPU', 'FPGA NPU', 'RISC-V AI accelerator FPGA', 'int8 MAC array', 'neural processing unit Verilog', 'Tang Nano 20K RISC-V', 'tiny NPU', 'edge AI FPGA']}
   buttons={[{ href: '#try', label: 'Plan a network on 96 lanes', pri: true }, { href: gh(), label: 'Code and results on GitHub', ext: true }]}
-  proofNote="Simulation and open-source synthesis (yosys + nextpnr) so far; not built in Gowin EDA or run on the board yet. Every number comes from a results file in the repository."
-  status={[{ label: 'Whole system', state: 'Preview', note: 'CPU + firmware + NPU bit-exact in Verilator, 729 / 729 commands.' }, { label: 'Tang Nano 20K', state: 'Planned', note: 'Fits in open-source synthesis; Gowin build and board test next.' }]}
-  proof={[{ value: 96, unit: '', label: 'int8 lanes, every multiplier of the GW2AR-18', basis: E }, { value: 3, unit: '', label: 'kinds of model on one bitstream, bit-exact', basis: E }, { value: 729, unit: '/729', label: 'whole-system commands correct over the UART', basis: E, sep: true }, { value: 14, unit: '/14', label: 'deliberate bugs caught by the tests', basis: E }]}
+  proofNote="Measured on the Tang Nano 20K, with every chip answer compared to the Python int8 model. Every number comes from a log in the repository."
+  status={[{ label: 'Tang Nano 20K', state: 'Available', note: 'Gowin EDA bitstream: 52 % logic, all 96 multipliers, 69.9 MHz.' }, { label: 'Board test', state: 'Available', note: '4,200 golden vectors, 7,199 maze decisions, 14 LM-0 answers: 0 mismatches.' }, { label: 'Real rover', state: 'Planned', note: 'The rovers are simulated, driven by the board.' }]}
+  proof={[{ value: 96, unit: '', label: 'int8 lanes, every multiplier of the GW2AR-18', basis: M }, { value: 4200, unit: '', label: 'golden vectors on the board, 0 mismatches', basis: M }, { value: 7199, unit: '', label: 'maze-driving decisions by the board, 0 mismatches', basis: M, sep: true }, { value: 14, unit: '/14', label: 'language-model answers identical to Python', basis: M }]}
   faq={faq} faqNo="§7 FAQ"
 >
   <section class="sec" aria-labelledby="watch">
@@ -47,7 +49,7 @@ const faq = [
         <a href={u('/media/NetSilcon-RV96_explained.mp4')}>Download the video (MP4)</a>
       </video>
     </div>
-    <p class="small" style="margin-top:10px">6 min 5 s · English narration with captions · all numbers are from the simulation and synthesis results</p>
+    <p class="small" style="margin-top:10px">6 min 5 s · English narration with captions · recorded before the board run, so it says "simulation so far": the board results are on this page</p>
     <script type="application/ld+json" set:html={JSON.stringify({
       '@context': 'https://schema.org', '@type': 'VideoObject',
       name: 'NetSilcon-RV96 explained: a RISC-V controller and a 96-lane neural array',
@@ -100,7 +102,7 @@ clocks per tile = (n_in + 4) + (n_out + 3)          the drain also keeps the arg
   </section>
 
   <section class="sec" aria-labelledby="models">
-    <SecHead no="§3 One bitstream, three kinds of model" title="A rover controller, a language model, and layers wider than the array." id="models">Each model was uploaded over the simulated UART at run time, with a CRC-32. A damaged upload was refused, and inference on it too.</SecHead>
+    <SecHead no="§3 One bitstream, three kinds of model" title="A rover controller, a language model, and layers wider than the array." id="models">Each model was uploaded to the board over USB at run time, with a CRC-32. A damaged upload was refused, and inference on it too.</SecHead>
     <div class="tbl-wrap">
       <table class="stack">
         <thead><tr><th>Model</th><th>Shape</th><th>Tiles</th><th>Weight rows</th><th>Time at 27 MHz</th><th>Result</th></tr></thead>
@@ -109,18 +111,19 @@ clocks per tile = (n_in + 4) + (n_out + 3)          the drain also keeps the arg
         </tbody>
       </table>
     </div>
-    <p class="small">All <Tag b="E" /> from the whole-system simulation (Verilator, PicoRV32 running the real firmware), <a href={ghf('results/results_sim.txt')} rel="noopener">results/results_sim.txt</a>. For comparison, the hard-wired NetSilcon-64x6 needs 447 clocks for the rover model and the LM-0 chip 510 clocks per character: RV96 trades speed for a shape that comes from the model.</p>
+    <p class="small">All <Tag b="M" /> on the Tang Nano 20K, 10 Dec 2026, <a href={ghf('results/results_board.txt')} rel="noopener">results/results_board.txt</a>. For comparison, the hard-wired NetSilcon-64x6 needs 447 clocks for the rover model and the LM-0 chip 510 clocks per character: RV96 trades speed for a shape that comes from the model.</p>
   </section>
 
   <section class="sec" aria-labelledby="check">
-    <SecHead no="§4 How it was checked" title="Python, the NPU alone, the whole system, deliberate bugs." id="check" />
+    <SecHead no="§4 How it was checked" title="Python, the NPU alone, the whole system, deliberate bugs, then the board." id="check" />
     <dl class="kv">
+      <div><dt>Tang Nano 20K, 10 Dec 2026</dt><dd>Gowin EDA: logic 52 %, block RAM 35 / 46, DSP 24 / 24, <b>Fmax 69.9 MHz</b> at the 27 MHz clock. Board test: five 64x6 models 4,200 / 4,200 golden vectors, maze driving 6 / 6 solved with 7,199 decisions, wide96 2,000 vectors, LM-0 14 / 14 answers, damaged upload refused, 0 overruns: <b>all identical to Python</b>. Power 251 mW is Gowin's estimate, not measured <Tag b="M" /></dd></div>
       <div><dt>Python tile emulator</dt><dd>all 4,200 golden vectors of the five 64x6 models, 200 LM-0 contexts and 200 wide96 vectors: 0 mismatches against the reference maths <Tag b="E" /></dd></div>
       <div><dt>NPU alone, Icarus Verilog</dt><dd>300 random tiles (addresses wrapping, 1 to 510 inputs, every shift): 14,710 bytes, 0 mismatches, clock count exact <Tag b="E" /></dd></div>
       <div><dt>Whole system, Verilator</dt><dd>standard run <b>104 / 104</b> commands; full run <b>729 / 729</b>: all five 64x6 models × 100 golden vectors, the 96-lane and example networks, and the 14 LM-0 questions of the board test. Bytes sent 5× faster than the real UART, receive FIFO peak 7 of 64, 0 overruns <Tag b="E" /></dd></div>
       <div><dt>Fresh rebuild, 7 Dec 2026</dt><dd>everything above re-run from a clean clone of the branch; the firmware rebuilt byte-identical to the committed image</dd></div>
       <div><dt>Mutation test</dt><dd><b>14 / 14</b> deliberate bugs caught: 9 in the NPU, 2 in the bus and UART, 3 in the firmware <Tag b="E" /></dd></div>
-      <div><dt>Open-source synthesis</dt><dd>yosys + nextpnr for the GW2AR-18: LUT4 58 %, registers 47 %, block RAM 33 / 46, <b>int8 multipliers 96 / 96</b>; 112 MHz is nextpnr's estimate (Gowin EDA has been slower on earlier designs) <Tag b="E" /></dd></div>
+      <div><dt>Open-source synthesis</dt><dd>yosys + nextpnr for the GW2AR-18: LUT4 58 %, block RAM 33 / 46, int8 multipliers 96 / 96, 112 MHz estimate (Gowin EDA measured 69.9 MHz) <Tag b="E" /></dd></div>
       <div><dt>Firmware</dt><dd>4.8 KB, clang for RV32I, no multiply or divide instruction anywhere</dd></div>
     </dl>
   </section>
@@ -141,7 +144,7 @@ clocks per tile = (n_in + 4) + (n_out + 3)          the drain also keeps the arg
       <div id="pl-out" aria-live="polite"></div>
     </div>
     <h3 class="h3">Run your own network</h3>
-    <p class="small">The real example from the repository, <a href={ghf('python/example_run_model.py')} rel="noopener">python/example_run_model.py</a>: build an 8 → 32 → 4 int8 network, upload it, run it. In the whole-system simulation this network gave the same outputs as Python on 30 of 30 vectors, 559 clocks (21 µs) per inference. Run it with <code>FAKE</code> instead of a port to try it without a board.</p>
+    <p class="small">The real example from the repository, <a href={ghf('python/example_run_model.py')} rel="noopener">python/example_run_model.py</a>: build an 8 → 32 → 4 int8 network, upload it, run it. On the board it printed <code>chip : [-20, 14, 14, -12]</code>, the same as Python, in 559 clocks (21 µs). Run it with <code>FAKE</code> instead of a port to try it without a board.</p>
 <pre><code>{`import numpy as np
 import rv96, rv96_host
 
@@ -168,7 +171,7 @@ bash fpga/scripts/build_opensource.sh     # yosys + nextpnr estimate</code></pre
   <section class="sec" aria-labelledby="limits">
     <SecHead no="§6 Limits" title="What it does not do yet." id="limits" />
     <ul class="lim prose">
-      <li>Not built in Gowin EDA and not run on the board yet; every number here is simulation or open-source synthesis.</li>
+      <li>The rovers are simulated; the board makes every driving decision, but no real rover has been driven yet. Power is not measured.</li>
       <li>Slower than the hard-wired engines: the firmware issues each tile (about 110 clocks) and tiles do not overlap.</li>
       <li>512 weight rows per lane: all tiles of a model together need at most 512 rows, (inputs + 2) per tile. The rover model uses 414, the language model 456.</li>
       <li>Int8 multilayer perceptrons only, with the NetSilcon neuron maths; no convolutions or attention.</li>
