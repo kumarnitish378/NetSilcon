@@ -1,0 +1,22 @@
+---
+title: "2.36 million weights on a Tang Nano 20K: NetSilcon-RV96 now reads its weights from the SDRAM"
+description: "A 1024-1024-1024-256 network with 2,361,600 parameters ran on the board, 100 of 100 inputs identical to Python, 41.7 ms per inference."
+date: 2026-12-10
+order: 14
+---
+
+Until now every [NetSilcon-RV96](/netsilcon-rv96/) model had to fit in the lanes' own memory, 512 rows of weights. Step 1 got the board's 8 MB SDRAM working. Step 2 puts the weights there.
+
+How it works, in short: the model is uploaded into the SDRAM once. Before each tile runs, a small copy engine moves that tile's rows from the SDRAM into the lanes, and the lanes do their usual multiply-adds. A layer with more inputs than one tile holds is split into chunks. Two new bits tell the lanes to keep their sums at the end of a chunk and to add the next chunk on top, so nothing is rounded in between.
+
+| On the board | Result |
+|---|---|
+| Model | 1024 → 1024 → 1024 → 256, 2,361,600 parameters |
+| Check | 100 of 100 random inputs identical to Python |
+| Speed | 41.7 ms per inference at 27 MHz, about 57 million weights per second |
+| Old models | all earlier tests pass on the same bitstream |
+| FPGA use | 43 % of the logic, runs up to 70.5 MHz (27 needed) |
+
+The weights in this test are random. It shows the path works for millions of parameters, not that the network does anything useful. The speed is set by the SDRAM: the copy takes about 44 clocks per row of 96 weights, while the lanes need one. Overlapping memory reads is the obvious next speed-up.
+
+Next is a trained language model about 60 times bigger than LM-0, and after that a small open-source transformer, to see what it takes to run one on this chip.
