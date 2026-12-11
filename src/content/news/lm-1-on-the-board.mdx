@@ -1,0 +1,32 @@
+---
+title: "LM-1: a 1.6 million parameter language model answering on a Tang Nano 20K"
+description: "LM-0 made 58 times bigger, weights in the board's SDRAM: every answer identical to Python, 30 ms per character. And an honest look at what the extra size bought."
+date: 2026-12-11
+order: 15
+---
+
+LM-0 was a tiny character-level language model, 27,834 parameters, that answers questions about a water pump. LM-1 is the same idea with 1,618,634 parameters: 32 characters of context, then 512 → 1024 → 1024 → 42. It is far too big for the lanes' own memory, so it lives in the 8 MB SDRAM and runs on [NetSilcon-RV96](/netsilcon-rv96/) tile by tile.
+
+```
+q: what can you do?
+a: ask me about pressure, flow, tank and faults.
+q: who are you?
+a: i am netsilcon, the pump brain.
+```
+
+| On the board | Result |
+|---|---|
+| Answers checked | 118, all identical to the Python int8 model |
+| Speed | 30.2 ms per character, about 1 second per answer |
+| Upload | 1.73 MB in 150 s over the USB serial link |
+
+So the chip computes this model exactly. The more interesting question is whether the bigger model is any better. Both were trained on the same corpus and graded the same way:
+
+| Answer correct for the question | LM-0 | LM-1 |
+|---|---|---|
+| wordings seen in training | 96.2 % | 100 % |
+| wordings never seen | 53.1 % | 56.2 % |
+
+58 times more parameters made it perfect on what it has seen, and only a little better on new wordings. The corpus is one device with a few hundred template sentences, and that is the real limit. More varied data would likely help more than more weights.
+
+Next on the list: a small open-source transformer, to see what attention, softmax and the rest cost on this chip.
