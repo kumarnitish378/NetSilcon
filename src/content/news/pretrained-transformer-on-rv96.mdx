@@ -1,0 +1,35 @@
+---
+title: "A pretrained open-source transformer writing stories on a Tang Nano 20K"
+description: "stories260K, Karpathy's tiny Llama model from llama2.c, runs on NetSilcon-RV96: every token identical to Python, 1.2 tokens per second."
+date: 2026-12-12
+order: 16
+---
+
+So far every model on [NetSilcon-RV96](/netsilcon-rv96/) was trained by us for the chip. This time the model comes from outside: **stories260K**, a tiny Llama-architecture language model from Andrej Karpathy's llama2.c project (MIT license), trained on short children's stories. 260,032 parameters, 5 layers, 8 attention heads, a 512-token vocabulary.
+
+```
+Once upon a time, there was a little girl named Lily. She loved to play with her
+toys and explook to her mommy. One day, she went to the park to play with her toys.
+```
+
+That story came out of the FPGA.
+
+How the work is split:
+
+| Part | Where it runs |
+|---|---|
+| All the matrix multiplies | the 96 int8 lanes, weights copied from the SDRAM tile by tile |
+| RMSNorm, rotary positions, attention, softmax, SiLU | the small RISC-V core, in 32-bit integers |
+| Weights and the key/value cache | the 8 MB SDRAM |
+| Turning tokens into text | the PC |
+
+| On the board | Result |
+|---|---|
+| 4 stories, 120 tokens each | every token identical to the Python int8 version |
+| Speed | 1.2 tokens per second at 27 MHz |
+
+The first board run gave nothing but `<unk>` while simulation was perfect. Step-by-step dumps from the chip showed everything matching up to one plain add, which came out wrong on a few values. Memory tests and multiplier tests were all clean. Removing the CPU's hardware multiply/divide unit, and doing multiply in software, made every value match. Why that unit misbehaves in this build is still an open question.
+
+1.2 tokens per second is slow, and it is not the lanes: the matrix work takes under 1 % of the time. Attention runs in software on a core without a multiplier. Moving the attention dot products onto the lanes looks like the obvious next step.
+
+The bigger tinyllamas models (15M parameters) do not fit, since they need about 15 MB of int8 weights and the board has 8 MB.
