@@ -1,0 +1,36 @@
+---
+title: "Attention moved onto the lanes: the transformer on the Tang Nano 20K is 15x faster"
+description: "stories260K on NetSilcon-RV96 now runs attention, RoPE and the SiLU gate on the 96 int8 lanes: 18.7 tokens per second, every token identical to Python."
+date: 2026-12-13
+order: 17
+---
+
+Yesterday [stories260K](/news/pretrained-transformer-on-rv96/) ran on [NetSilcon-RV96](/netsilcon-rv96/) at 1.2 tokens per second. The lanes did the matrices in under 1 % of the time; attention ran in software on a small core without a multiplier.
+
+Now attention runs on the lanes too.
+
+| Step | Before | Now |
+|---|---|---|
+| Attention scores (q · k for every position) | software multiply | lanes: positions on the lanes, q as inputs, the key cache as weights |
+| Softmax | multiply and divide | table look-ups and adds only |
+| Weighted sum of values | software multiply | lanes: probabilities as inputs, the value cache as weights |
+| Rotary positions (RoPE) | software multiply | lanes: one rotation tile per position |
+| SiLU gate | software multiply | lanes: a diagonal tile |
+
+| On the board | Before | Now |
+|---|---|---|
+| 4 stories, 120 tokens each | 1.2 tokens/s | **18.7 tokens/s** |
+| 2 prompts, 200 tokens each | 0.66 tokens/s | **14.2 tokens/s** |
+| Tokens identical to the Python version | all | all |
+
+A few things were needed to make it fit:
+
+- The key cache is stored turned on its side, so 96 positions sit on the 96 lanes and one tile gives 96 scores.
+- Probabilities have 14 bits but the lanes take 8, so each one is split into a high and a low byte and the value sum runs as two tiles.
+- The softmax normalisation is a shift in a lookup table instead of a division: the sum picks an offset from a small log table.
+- The copy engine learned to copy one burst per row, so the 32-byte value rows load without the empty lanes.
+- The CPU got a barrel shifter (it shifted one bit at a time before).
+
+Quality stayed where it was: the integer model picks the same next token as the floating-point model 84.4 % of the time, the same as before the change.
+
+The FPGA still has room: 44 % of the logic is used, and timing allows 74.8 MHz while it runs at 27 MHz.
